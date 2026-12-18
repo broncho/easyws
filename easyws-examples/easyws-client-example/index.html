@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>easyws 客户端示例</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="page">
+    <header class="hero">
+      <div>
+        <h1>easyws 客户端示例</h1>
+        <p>用于走通认证、自动心跳、业务收发、断开重连和关闭会话。</p>
+      </div>
+      <div id="status" class="status-pill" data-state="idle">未连接</div>
+    </header>
+
+    <div class="layout">
+      <section class="panel">
+        <h2>连接与认证</h2>
+        <label>地址 <input id="url"></label>
+        <label>认证方式
+          <select id="authType">
+            <option value="basic">用户名/密码</option>
+            <option value="token">令牌</option>
+          </select>
+        </label>
+        <div id="basicFields">
+          <label>用户名 <input id="username" value="demo"></label>
+          <label>密码 <input id="password" type="password" value="demo"></label>
+        </div>
+        <div id="tokenFields" class="hidden">
+          <label>令牌 <input id="authorization" value="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMDAwMSJ9.GI7UYZxxCBp4fYy1Bm1a_W33UgqyNvP_9m84WO9wYTc"></label>
+        </div>
+        <div class="actions">
+          <button id="connect">连接并认证</button>
+          <button id="drop" class="secondary">模拟断线</button>
+          <button id="close" class="danger">关闭会话</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>会话与业务</h2>
+        <div class="meta">
+          <div><span>sessionId</span><strong id="sessionId">-</strong></div>
+          <div><span>subject</span><strong id="subject">-</strong></div>
+          <div><span>最近心跳</span><strong id="heartbeat">-</strong></div>
+          <div><span>最近事件</span><strong id="lastEvent">-</strong></div>
+        </div>
+        <label>业务类型 <input id="type" value="echo"></label>
+        <label>业务载荷 <textarea id="payload">{"text":"hello"}</textarea></label>
+        <div class="actions">
+          <button id="send">发送业务消息</button>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel log-panel">
+      <h2>事件日志</h2>
+      <pre id="log"></pre>
+    </section>
+  </div>
+
+  <script type="module">
+    import { EasyWsClient } from "./easyws.js";
+
+    function defaultWsUrl() {
+      const page = window.location;
+      if (!page.host || page.protocol === "file:") {
+        return "ws://localhost:8080/easyws";
+      }
+      const localPreview = page.hostname === "localhost" || page.hostname === "127.0.0.1";
+      if (localPreview && page.port && page.port !== "80" && page.port !== "8081" && page.port !== "8082") {
+        return "ws://localhost:8080/easyws";
+      }
+      const protocol = page.protocol === "https:" ? "wss:" : "ws:";
+      return protocol + "//" + page.host + "/easyws";
+    }
+
+    const statusBox = document.getElementById("status");
+    const logBox = document.getElementById("log");
+    let client = null;
+
+    document.getElementById("url").value = defaultWsUrl();
+
+    function setStatus(text, state) {
+      statusBox.textContent = text;
+      statusBox.dataset.state = state;
+    }
+
+    function setLastEvent(text) {
+      document.getElementById("lastEvent").textContent = text;
+    }
+
+    function log(line) {
+      logBox.textContent += line + "\n";
+      logBox.scrollTop = logBox.scrollHeight;
+    }
+
+    function syncAuthFields() {
+      const basic = document.getElementById("authType").value === "basic";
+      document.getElementById("basicFields").classList.toggle("hidden", !basic);
+      document.getElementById("tokenFields").classList.toggle("hidden", basic);
+    }
+
+    function authPayload() {
+      const authType = document.getElementById("authType").value;
+      if (authType === "basic") {
+        return {
+          authType,
+          username: document.getElementById("username").value,
+          password: document.getElementById("password").value,
+        };
+      }
+      return { authType, authorization: document.getElementById("authorization").value };
+    }
+
+    function showSession(result) {
+      document.getElementById("sessionId").textContent = result.sessionId || "-";
+      document.getElementById("subject").textContent = result.subject || "-";
+    }
+
+    function clearSession() {
+      document.getElementById("sessionId").textContent = "-";
+      document.getElementById("subject").textContent = "-";
+      document.getElementById("heartbeat").textContent = "-";
+    }
+
+    document.getElementById("authType").onchange = syncAuthFields;
+    syncAuthFields();
+
+    document.getElementById("connect").onclick = () => {
+      client = new EasyWsClient({
+        url: document.getElementById("url").value,
+        auth: authPayload(),
+        heartbeatIntervalMs: 5000,
+        onAuth: (result) => {
+          if (result.ok) {
+            showSession(result);
+            setStatus("已认证", "authenticated");
+            setLastEvent("认证成功");
+            log("认证成功 " + JSON.stringify({ sessionId: result.sessionId, subject: result.subject }));
+          } else {
+            setStatus("认证失败", "closed");
+            setLastEvent("认证失败");
+            log("认证失败 " + JSON.stringify({ code: result.code }));
+          }
+        },
+        onHeartbeat: () => {
+          const stamp = new Date().toLocaleTimeString();
+          document.getElementById("heartbeat").textContent = stamp;
+          setLastEvent("心跳确认 " + stamp);
+        },
+        onReconnect: (result) => {
+          if (result.ok) {
+            showSession(result);
+            setStatus("已认证", "authenticated");
+            setLastEvent("重连成功");
+            log("重连成功，恢复原会话 " + result.sessionId);
+          } else {
+            setStatus("重连失败", "closed");
+            setLastEvent("重连失败");
+            log("重连失败 " + JSON.stringify({ code: result.code }));
+          }
+        },
+        onError: (error) => {
+          setLastEvent("错误 " + (error.code || ""));
+          log("错误 " + JSON.stringify({ code: error.code, message: error.message }));
+        },
+        onBusiness: (message) => {
+          setLastEvent("收到业务消息");
+          log("收到业务消息 " + JSON.stringify(message));
+        },
+        onClose: (event) => {
+          if (event.reason === "user") {
+            clearSession();
+            setStatus("会话已关闭", "closed");
+            setLastEvent("主动关闭");
+            log("会话已关闭，不再重连");
+            return;
+          }
+          if (event.reason === "reconnect") {
+            setStatus("重连中", "reconnecting");
+            setLastEvent("连接断开，准备重连");
+            log("连接断开，准备重连");
+            return;
+          }
+          setStatus("连接关闭", "closed");
+          setLastEvent("连接关闭");
+          log("连接关闭");
+        },
+      });
+      client.connect();
+      setStatus("正在连接", "idle");
+      log("正在连接");
+    };
+
+    document.getElementById("send").onclick = () => {
+      client.send(document.getElementById("type").value, JSON.parse(document.getElementById("payload").value));
+      log("已发送业务消息");
+    };
+
+    document.getElementById("drop").onclick = () => {
+      client.closedByUser = false;
+      client.socket.close();
+      log("已模拟断线");
+    };
+
+    document.getElementById("close").onclick = () => {
+      client.close();
+    };
+  </script>
+</body>
+</html>

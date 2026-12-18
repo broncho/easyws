@@ -1,0 +1,213 @@
+:root {
+  --bg: #f3f5f8;
+  --panel: #ffffff;
+  --line: #d7dee8;
+  --text: #1d2733;
+  --muted: #5d6b7c;
+  --accent: #1f6feb;
+  --accent-soft: #e8f1ff;
+  --ok: #1a7f4b;
+  --warn: #9a6700;
+  --danger: #b42318;
+  --shadow: 0 10px 30px rgba(29, 39, 51, 0.08);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+.page {
+  width: min(1180px, calc(100% - 32px));
+  margin: 24px auto 40px;
+}
+
+.hero {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-start;
+  margin-bottom: 20px;
+}
+
+.hero h1 {
+  margin: 0 0 8px;
+  font-size: 28px;
+}
+
+.hero p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.status-pill {
+  flex: none;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: #eef2f6;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.status-pill[data-state="authenticated"] {
+  background: #e5f6ec;
+  color: var(--ok);
+}
+
+.status-pill[data-state="reconnecting"] {
+  background: #fff4d6;
+  color: var(--warn);
+}
+
+.status-pill[data-state="closed"] {
+  background: #fdecea;
+  color: var(--danger);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+  gap: 16px;
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  padding: 20px;
+}
+
+.panel h2 {
+  margin: 0 0 16px;
+  font-size: 18px;
+}
+
+label {
+  display: block;
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font: inherit;
+  color: var(--text);
+  background: #fff;
+}
+
+textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+
+.hidden {
+  display: none;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+button {
+  border: 0;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font: inherit;
+  cursor: pointer;
+  background: var(--accent);
+  color: #fff;
+}
+
+button.secondary {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+button.danger {
+  background: #fdecea;
+  color: var(--danger);
+}
+
+.meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.meta div {
+  padding: 12px;
+  border-radius: 12px;
+  background: #f7f9fc;
+}
+
+.meta span {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+
+.meta strong {
+  display: block;
+  word-break: break-all;
+  font-size: 14px;
+}
+
+.log-panel {
+  margin-top: 16px;
+}
+
+#log {
+  margin: 0;
+  min-height: 220px;
+  max-height: 360px;
+  overflow: auto;
+  padding: 14px;
+  border-radius: 12px;
+  background: #111827;
+  color: #e5eefc;
+  white-space: pre-wrap;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+@media (max-width: 860px) {
+  .page {
+    width: min(100% - 20px, 1180px);
+    margin-top: 16px;
+  }
+
+  .hero,
+  .layout,
+  .meta {
+    display: block;
+  }
+
+  .status-pill {
+    display: inline-block;
+    margin-top: 12px;
+  }
+
+  .panel + .panel,
+  .meta div + div {
+    margin-top: 12px;
+  }
+}

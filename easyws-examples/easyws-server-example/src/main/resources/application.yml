@@ -1,0 +1,16 @@
+server:
+  port: 8080
+
+easyws:
+  endpoint: /easyws
+  transport:
+    mode: ws
+  cluster:
+    mode: local
+  auth:
+    users:
+      - username: demo
+        password: demo
+        subject: "10001"
+    token:
+      hmac-secret: easyws-demo-hmac-secret

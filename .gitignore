@@ -1,0 +1,11 @@
+target/
+site/node_modules/
+site/docs/.vuepress/dist/
+site/docs/@pages/
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+.DS_Store
+*.log

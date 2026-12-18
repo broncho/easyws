@@ -1,0 +1,108 @@
+package org.dromara.easyws.protocol;
+
+import org.junit.jupiter.api.Test;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class EnvelopeCodecTest {
+
+    private final EnvelopeCodec codec = new EnvelopeCodec();
+    private final JsonMapper mapper = JsonMapper.builder().build();
+
+    @Test
+    void roundTripsEightKinds() {
+        ObjectNode credential = mapper.createObjectNode();
+        credential.put("authType", "basic");
+        credential.put("username", "demo");
+        credential.put("password", "demo");
+        assertRoundTrip(new AuthMessage("a1", new AuthPayload("basic", credential)), AuthMessage.class);
+        assertRoundTrip(new AuthResultMessage("a1", AuthResultPayload.success("s1", "demo", "token")), AuthResultMessage.class);
+        assertRoundTrip(new HeartbeatMessage("h1"), HeartbeatMessage.class);
+        assertRoundTrip(new HeartbeatAckMessage("h1", true), HeartbeatAckMessage.class);
+        assertRoundTrip(new ReconnectMessage("r1", "s1", "token"), ReconnectMessage.class);
+        assertRoundTrip(new CloseMessage("c1"), CloseMessage.class);
+        assertRoundTrip(new ErrorMessage("e1", "unhandled", "no handler accepted this message"), ErrorMessage.class);
+
+        ObjectNode payload = mapper.createObjectNode();
+        payload.put("text", "hello");
+        BusinessMessage business = new BusinessMessage("b1", "echo", payload);
+        Envelope parsed = codec.parse(codec.write(business));
+        BusinessMessage restored = assertInstanceOf(BusinessMessage.class, parsed);
+        assertEquals("b1", restored.id());
+        assertEquals("echo", restored.type());
+        assertEquals("hello", restored.payload().path("text").asString());
+    }
+
+    @Test
+    void writesEmptyPayloadForHeartbeatAndClose() {
+        JsonNode heartbeat = mapper.readTree(codec.write(new HeartbeatMessage("h1")));
+        JsonNode close = mapper.readTree(codec.write(new CloseMessage("c1")));
+        assertEquals("heartbeat", heartbeat.path("kind").asString());
+        assertTrue(heartbeat.path("payload").isObject());
+        assertEquals("close", close.path("kind").asString());
+        assertTrue(close.path("payload").isObject());
+    }
+
+    @Test
+    void parsesAuthCredentialJson() {
+        Envelope parsed = codec.parse("""
+                {"kind":"auth","id":"a1","payload":{"authType":"token","authorization":"abc"}}
+                """);
+        AuthMessage message = assertInstanceOf(AuthMessage.class, parsed);
+        assertEquals("token", message.payload().authType());
+        assertEquals("abc", message.payload().credential().path("authorization").asString());
+    }
+
+    @Test
+    void unknownKindKeepsMessageId() {
+        UnknownKindException error = assertThrows(
+                UnknownKindException.class,
+                () -> codec.parse("{\"kind\":\"nope\",\"id\":\"x1\",\"payload\":{}}")
+        );
+        assertEquals("x1", error.messageId());
+    }
+
+    @Test
+    void invalidEnvelopeIsRejected() {
+        assertThrows(RuntimeException.class, () -> codec.parse("[]"));
+        AuthMessage missing = assertInstanceOf(
+                AuthMessage.class,
+                codec.parse("{\"kind\":\"auth\",\"id\":\"a1\"}")
+        );
+        assertNull(missing.payload());
+    }
+
+    private void assertRoundTrip(Envelope original, Class<? extends Envelope> type) {
+        Envelope parsed = codec.parse(codec.write(original));
+        assertInstanceOf(type, parsed);
+        assertEquals(original.kind(), parsed.kind());
+        assertEquals(original.id(), parsed.id());
+        if (original instanceof AuthMessage auth) {
+            AuthMessage restored = (AuthMessage) parsed;
+            assertEquals(auth.payload().authType(), restored.payload().authType());
+            assertEquals(auth.payload().credential().path("username").asString(), restored.payload().credential().path("username").asString());
+            assertEquals(auth.payload().credential().path("password").asString(), restored.payload().credential().path("password").asString());
+        }
+        if (original instanceof AuthResultMessage result) {
+            assertEquals(result.payload(), ((AuthResultMessage) parsed).payload());
+        }
+        if (original instanceof HeartbeatAckMessage ack) {
+            assertEquals(ack.ok(), ((HeartbeatAckMessage) parsed).ok());
+        }
+        if (original instanceof ReconnectMessage reconnect) {
+            assertEquals(reconnect.sessionId(), ((ReconnectMessage) parsed).sessionId());
+            assertEquals(reconnect.reconnectToken(), ((ReconnectMessage) parsed).reconnectToken());
+        }
+        if (original instanceof ErrorMessage error) {
+            assertEquals(error.code(), ((ErrorMessage) parsed).code());
+            assertEquals(error.message(), ((ErrorMessage) parsed).message());
+        }
+    }
+}

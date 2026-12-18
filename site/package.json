@@ -1,0 +1,17 @@
+{
+  "name": "easyws-site",
+  "private": true,
+  "description": "easyws project documentation site",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "dev": "cross-env NODE_OPTIONS=--openssl-legacy-provider vuepress dev docs",
+    "build": "cross-env NODE_OPTIONS=--openssl-legacy-provider vuepress build docs"
+  },
+  "devDependencies": {
+    "cross-env": "^7.0.3",
+    "vuepress": "1.9.10",
+    "vuepress-theme-vdoing": "1.12.9"
+  }
+}
