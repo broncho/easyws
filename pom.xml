@@ -6,7 +6,7 @@
 
     <groupId>io.github.broncho</groupId>
     <artifactId>easyws-parent</artifactId>
-    <version>0.1.0</version>
+    <version>0.1.1-SNAPSHOT</version>
     <packaging>pom</packaging>
     <name>easyws</name>
     <description>Browser to server WebSocket communication framework</description>

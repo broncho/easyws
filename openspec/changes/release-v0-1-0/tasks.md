@@ -13,13 +13,13 @@
 
 ## 3. 发布正式版并打 tag
 
-- [ ] 3.1 提交正式版变更并推送到 Gitee，确认 GitHub `broncho/easyws` 已同步该提交
-- [ ] 3.2 执行 `mvn -Pcentral clean deploy`，等待自动发布完成
-- [ ] 3.3 确认 Maven Central 能解析 `io.github.broncho:easyws-parent:0.1.0`、`easyws-core:0.1.0` 和 `easyws-spring-boot-starter:0.1.0`
-- [ ] 3.4 在该发布提交上创建 tag `v0.1.0` 并推送到 Gitee
+- [x] 3.1 提交正式版变更并推送到 Gitee，确认 GitHub `broncho/easyws` 已同步该提交
+- [x] 3.2 执行 `mvn -Pcentral clean deploy`，等待自动发布完成
+- [x] 3.3 确认 Maven Central 能解析 `io.github.broncho:easyws-parent:0.1.0`、`easyws-core:0.1.0` 和 `easyws-spring-boot-starter:0.1.0`
+- [x] 3.4 在该发布提交上创建 tag `v0.1.0` 并推送到 Gitee
 
 ## 4. 发布后分支和主干版本
 
-- [ ] 4.1 基于当前 `master` 创建 `develop` 分支并推送到 Gitee
-- [ ] 4.2 将 `master` 各模块版本改为 `0.1.1-SNAPSHOT`，保持文档仍描述正式版 `0.1.0`
-- [ ] 4.3 提交主干版本调整并推送到 Gitee
+- [x] 4.1 基于当前 `master` 创建 `develop` 分支并推送到 Gitee
+- [x] 4.2 将 `master` 各模块版本改为 `0.1.1-SNAPSHOT`，保持文档仍描述正式版 `0.1.0`
+- [x] 4.3 提交主干版本调整并推送到 Gitee
