@@ -1,0 +1,30 @@
+---
+description: develop 迭代、master 发布和 tag 的后续工作规范
+alwaysApply: true
+---
+
+# 分支与发布
+
+日常开发在 `develop` 上进行。正式发布、改正式版号、Central 发布和打 tag 只在 `master` 上进行。完整要求见 `openspec/specs/branch-release/spec.md`。
+
+## 日常迭代
+
+- 从 `develop` 拉功能分支，完成后合并回 `develop` 并推送 Gitee。
+- `develop` 和两次发布之间的 `master` 保持下一正式版 `SNAPSHOT`。当前是 `0.1.1-SNAPSHOT`。
+- README 和站点继续写最近一次正式版。当前是 `0.1.0`。
+
+## 发布下一版
+
+以发布 `0.1.1` 为例：
+
+1. 确认 `develop` 已包含要发布的内容且测试通过。
+2. 在 `develop` 更新 `CHANGELOG.md`，按新增、删除、修复记录该版本。
+3. 把 README、站点首页和快速开始改成正式版 `0.1.1`。
+4. 合并 `develop` 到 `master`，把各模块版本改成 `0.1.1`，提交并推送 Gitee，等待 GitHub 同步。
+5. 执行 `mvn -Pcentral clean deploy`，确认 Central 能解析该正式版。
+6. 在版本仍是 `0.1.1` 的发布提交上创建 tag `v0.1.1` 并推送 Gitee。
+7. 再把 `master` 升到 `0.1.2-SNAPSHOT`，文档继续写正式版 `0.1.1`，然后把 `master` 合回 `develop`。
+
+## 紧急修复
+
+从对应 tag 拉修复分支，合并到 `master` 发布补丁版本，再把同样修复合回 `develop`。
