@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -17,7 +17,7 @@ import java.util.concurrent.TimeUnit;
 @Component
 public class EchoMessageHandler implements ApplicationMessageHandler {
 
-    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss XXX");
 
     private final ObjectProvider<EasyWsMessenger> messenger;
     private final JsonMapper json = JsonMapper.builder().build();
@@ -42,7 +42,7 @@ public class EchoMessageHandler implements ApplicationMessageHandler {
         String sessionId = context.sessionId();
         scheduler.schedule(() -> {
             ObjectNode payload = json.createObjectNode();
-            payload.put("text", "来自服务端消息 " + LocalDateTime.now().format(TIME));
+            payload.put("text", "来自服务端消息 " + OffsetDateTime.now().format(TIME));
             messenger.getObject().sendToSession(sessionId, "echo", payload);
         }, 3, TimeUnit.SECONDS);
     }
