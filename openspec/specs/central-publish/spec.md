@@ -35,7 +35,7 @@
 - **那么** 这些模块配置为跳过 deploy
 
 ### 需求:正式版发布后创建并推送 tag
-正式版 `0.1.0` 在 Maven Central 可解析之后，必须在该次发布对应的提交上创建 tag `v0.1.0`。该 tag 必须推送到 Gitee。仓库禁止把发布令牌、私钥或口令写入 tag 说明或相关文档。
+正式版在 Maven Central 可解析之后，必须在该次发布对应的提交上创建 tag。正式版 `X.Y.Z` 的 tag 必须是 `vX.Y.Z`。该 tag 必须推送到 Gitee。仓库禁止把发布令牌、私钥或口令写入 tag 说明或相关文档。
 
 #### 场景:Central 可解析后存在 tag
 - **当** `io.github.broncho:easyws-spring-boot-starter:0.1.0` 已能从 Maven Central 解析
@@ -44,3 +44,7 @@
 #### 场景:tag 推送到 Gitee
 - **当** 已创建 tag `v0.1.0`
 - **那么** Gitee 远程包含该 tag
+
+#### 场景:后续正式版按版本号打 tag
+- **当** 后续正式版 `X.Y.Z` 已能从 Maven Central 解析
+- **那么** 仓库存在指向该次发布提交的 tag `vX.Y.Z`，并且该 tag 已推送到 Gitee
