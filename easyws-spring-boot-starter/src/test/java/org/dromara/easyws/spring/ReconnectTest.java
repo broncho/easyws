@@ -51,7 +51,7 @@ class ReconnectTest {
             reconnectToken = restored.path("payload").path("reconnectToken").asString();
             DeliveryResult delivered = messenger.sendToSession(sessionId, "notice", "{\"text\":\"back\"}");
             assertTrue(delivered.delivered());
-            resumed.awaitKind("business", Duration.ofSeconds(3));
+            resumed.awaitKind("application", Duration.ofSeconds(3));
         }
 
         Thread.sleep(2500);
@@ -76,7 +76,7 @@ class ReconnectTest {
             assertTrue(first.awaitClosed(Duration.ofSeconds(3)));
             DeliveryResult delivered = messenger.sendToSession(sessionId, "notice", "{\"text\":\"new\"}");
             assertTrue(delivered.delivered());
-            second.awaitKind("business", Duration.ofSeconds(3));
+            second.awaitKind("application", Duration.ofSeconds(3));
         }
         first.close();
     }

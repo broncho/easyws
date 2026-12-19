@@ -1,8 +1,20 @@
-package org.dromara.easyws.protocol;
+package org.dromara.easyws.protocol.codec;
 
 import org.dromara.easyws.auth.AuthCredential;
 import org.dromara.easyws.auth.BasicCredential;
 import org.dromara.easyws.auth.TokenCredential;
+import org.dromara.easyws.protocol.Envelope;
+import org.dromara.easyws.protocol.MessageKind;
+import org.dromara.easyws.protocol.message.ApplicationMessage;
+import org.dromara.easyws.protocol.message.AuthMessage;
+import org.dromara.easyws.protocol.message.AuthResultMessage;
+import org.dromara.easyws.protocol.message.CloseMessage;
+import org.dromara.easyws.protocol.message.ErrorMessage;
+import org.dromara.easyws.protocol.message.HeartbeatAckMessage;
+import org.dromara.easyws.protocol.message.HeartbeatMessage;
+import org.dromara.easyws.protocol.message.ReconnectMessage;
+import org.dromara.easyws.protocol.payload.AuthPayload;
+import org.dromara.easyws.protocol.payload.AuthResultPayload;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tools.jackson.databind.JsonNode;
@@ -40,28 +52,36 @@ public final class EnvelopeCodec {
         }
         String kindName = textOrNull(root.get("kind"));
         String id = textOrNull(root.get("id"));
+        if (id == null) {
+            throw new MissingIdException();
+        }
         Optional<MessageKind> kind = MessageKind.fromWire(kindName);
         if (kind.isEmpty()) {
             throw new UnknownKindException(id);
         }
         JsonNode payload = root.get("payload");
+        String replyTo = textOrNull(root.get("replyTo"));
         return switch (kind.get()) {
             case AUTH -> parseAuth(id, payload);
-            case AUTH_RESULT -> parseAuthResult(id, payload);
+            case AUTH_RESULT -> parseAuthResult(id, replyTo, payload);
             case HEARTBEAT -> new HeartbeatMessage(id);
-            case HEARTBEAT_ACK -> new HeartbeatAckMessage(id, payload != null && payload.path("ok").asBoolean());
+            case HEARTBEAT_ACK -> new HeartbeatAckMessage(id, replyTo, payload != null && payload.path("ok").asBoolean());
             case RECONNECT -> parseReconnect(id, payload);
             case CLOSE -> new CloseMessage(id);
-            case ERROR -> parseError(id, payload);
-            case BUSINESS -> new BusinessMessage(id, textOrNull(root.get("type")), payload);
+            case ERROR -> parseError(id, replyTo, payload);
+            case APPLICATION -> new ApplicationMessage(id, textOrNull(root.get("type")), payload);
         };
     }
 
     public String write(Envelope envelope) {
+        if (envelope.id() == null || envelope.id().isBlank()) {
+            throw new IllegalArgumentException("outbound message id is required");
+        }
         ObjectNode root = mapper.createObjectNode();
         root.put("kind", envelope.kind().wireName());
-        if (envelope.id() != null) {
-            root.put("id", envelope.id());
+        root.put("id", envelope.id());
+        if (envelope.replyTo() != null && !envelope.replyTo().isBlank()) {
+            root.put("replyTo", envelope.replyTo());
         }
         if (envelope instanceof AuthMessage message) {
             root.set("payload", writeAuth(message));
@@ -79,7 +99,7 @@ public final class EnvelopeCodec {
             root.set("payload", mapper.createObjectNode());
         } else if (envelope instanceof ErrorMessage message) {
             root.set("payload", writeError(message));
-        } else if (envelope instanceof BusinessMessage message) {
+        } else if (envelope instanceof ApplicationMessage message) {
             if (message.type() != null) {
                 root.put("type", message.type());
             }
@@ -159,11 +179,11 @@ public final class EnvelopeCodec {
         return node.asString();
     }
 
-    private AuthResultMessage parseAuthResult(String id, JsonNode payload) {
+    private AuthResultMessage parseAuthResult(String id, String replyTo, JsonNode payload) {
         if (payload == null || !payload.isObject()) {
-            return new AuthResultMessage(id, new AuthResultPayload(false, null, null, null, null));
+            return new AuthResultMessage(id, replyTo, new AuthResultPayload(false, null, null, null, null));
         }
-        return new AuthResultMessage(id, new AuthResultPayload(
+        return new AuthResultMessage(id, replyTo, new AuthResultPayload(
                 payload.path("ok").asBoolean(),
                 textOrNull(payload.get("sessionId")),
                 textOrNull(payload.get("subject")),
@@ -183,11 +203,11 @@ public final class EnvelopeCodec {
         );
     }
 
-    private ErrorMessage parseError(String id, JsonNode payload) {
+    private ErrorMessage parseError(String id, String replyTo, JsonNode payload) {
         if (payload == null || !payload.isObject()) {
-            return new ErrorMessage(id, null, null);
+            return new ErrorMessage(id, replyTo, null, null);
         }
-        return new ErrorMessage(id, textOrNull(payload.get("code")), textOrNull(payload.get("message")));
+        return new ErrorMessage(id, replyTo, textOrNull(payload.get("code")), textOrNull(payload.get("message")));
     }
 
     private JsonNode writeAuth(AuthMessage message) {

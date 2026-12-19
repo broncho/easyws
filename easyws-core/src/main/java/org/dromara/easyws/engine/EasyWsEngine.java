@@ -8,21 +8,22 @@ import org.dromara.easyws.cluster.DirectoryWriteException;
 import org.dromara.easyws.cluster.NodeDeliveryBus;
 import org.dromara.easyws.cluster.SessionDirectory;
 import org.dromara.easyws.config.EasyWsSettings;
-import org.dromara.easyws.dispatch.BusinessMessageContext;
-import org.dromara.easyws.dispatch.BusinessMessageHandler;
-import org.dromara.easyws.protocol.AuthMessage;
-import org.dromara.easyws.protocol.AuthPayload;
-import org.dromara.easyws.protocol.AuthResultMessage;
-import org.dromara.easyws.protocol.AuthResultPayload;
-import org.dromara.easyws.protocol.BusinessMessage;
-import org.dromara.easyws.protocol.CloseMessage;
+import org.dromara.easyws.dispatch.ApplicationMessageContext;
+import org.dromara.easyws.dispatch.ApplicationMessageHandler;
 import org.dromara.easyws.protocol.Envelope;
-import org.dromara.easyws.protocol.EnvelopeCodec;
-import org.dromara.easyws.protocol.ErrorMessage;
-import org.dromara.easyws.protocol.HeartbeatAckMessage;
-import org.dromara.easyws.protocol.HeartbeatMessage;
-import org.dromara.easyws.protocol.ReconnectMessage;
-import org.dromara.easyws.protocol.UnknownKindException;
+import org.dromara.easyws.protocol.codec.EnvelopeCodec;
+import org.dromara.easyws.protocol.codec.MissingIdException;
+import org.dromara.easyws.protocol.codec.UnknownKindException;
+import org.dromara.easyws.protocol.message.ApplicationMessage;
+import org.dromara.easyws.protocol.message.AuthMessage;
+import org.dromara.easyws.protocol.message.AuthResultMessage;
+import org.dromara.easyws.protocol.message.CloseMessage;
+import org.dromara.easyws.protocol.message.ErrorMessage;
+import org.dromara.easyws.protocol.message.HeartbeatAckMessage;
+import org.dromara.easyws.protocol.message.HeartbeatMessage;
+import org.dromara.easyws.protocol.message.ReconnectMessage;
+import org.dromara.easyws.protocol.payload.AuthPayload;
+import org.dromara.easyws.protocol.payload.AuthResultPayload;
 import org.dromara.easyws.session.ClientConnection;
 import org.dromara.easyws.session.SessionRecord;
 import org.dromara.easyws.session.local.LocalConnectionRegistry;
@@ -50,7 +51,7 @@ public final class EasyWsEngine implements AutoCloseable {
     private final SessionDirectory directory;
     private final NodeDeliveryBus deliveryBus;
     private final List<Authenticator> authenticators;
-    private final List<BusinessMessageHandler> handlers;
+    private final List<ApplicationMessageHandler> handlers;
     private final EnvelopeCodec codec;
     private final LocalConnectionRegistry registry = new LocalConnectionRegistry();
     private final Map<String, ConnectionState> states = new ConcurrentHashMap<>();
@@ -62,7 +63,7 @@ public final class EasyWsEngine implements AutoCloseable {
             SessionDirectory directory,
             NodeDeliveryBus deliveryBus,
             List<Authenticator> authenticators,
-            List<BusinessMessageHandler> handlers,
+            List<ApplicationMessageHandler> handlers,
             EnvelopeCodec codec,
             Clock clock
     ) {
@@ -102,6 +103,9 @@ public final class EasyWsEngine implements AutoCloseable {
         Envelope envelope;
         try {
             envelope = codec.parse(text);
+        } catch (MissingIdException ex) {
+            sendError(connection, null, "missing_id", "message id is required");
+            return;
         } catch (UnknownKindException ex) {
             sendError(connection, ex.messageId(), "unknown_kind", "unknown message kind");
             return;
@@ -117,8 +121,8 @@ public final class EasyWsEngine implements AutoCloseable {
             handleHeartbeat(connection, state, message);
         } else if (envelope instanceof CloseMessage message) {
             handleClose(connection, state, message);
-        } else if (envelope instanceof BusinessMessage message) {
-            handleBusiness(connection, state, message);
+        } else if (envelope instanceof ApplicationMessage message) {
+            handleApplication(connection, state, message);
         } else {
             sendError(connection, envelope.id(), "unexpected_kind", "kind is reserved for the server");
         }
@@ -158,10 +162,11 @@ public final class EasyWsEngine implements AutoCloseable {
     }
 
     public List<DeliveryResult> sendToSubject(String subject, Envelope message) {
+        Envelope outbound = normalizeOutbound(message);
         List<DeliveryResult> results = new ArrayList<>();
         for (SessionRecord record : directory.findBySubject(subject)) {
             if (record.connected() && !record.retainExpired(clock.instant())) {
-                results.add(sendToSession(record.sessionId(), message));
+                results.add(sendToSession(record.sessionId(), outbound));
             }
         }
         return results;
@@ -326,7 +331,7 @@ public final class EasyWsEngine implements AutoCloseable {
             return;
         }
         state.lastHeartbeat = clock.instant();
-        send(connection, new HeartbeatAckMessage(message.id(), true));
+        send(connection, new HeartbeatAckMessage(newMessageId(), message.id(), true));
     }
 
     private void handleClose(ClientConnection connection, ConnectionState state, CloseMessage message) {
@@ -338,20 +343,20 @@ public final class EasyWsEngine implements AutoCloseable {
         endSession(state.sessionId, true);
     }
 
-    private void handleBusiness(ClientConnection connection, ConnectionState state, BusinessMessage message) {
+    private void handleApplication(ClientConnection connection, ConnectionState state, ApplicationMessage message) {
         if (!state.authenticated || state.sessionId == null) {
             sendError(connection, message.id(), "unauthenticated", "authentication required");
             return;
         }
         if (codec.payloadBytes(message.payload()) > settings.maxPayloadBytes()) {
-            sendError(connection, message.id(), "payload_too_large", "business payload exceeds the configured limit");
+            sendError(connection, message.id(), "payload_too_large", "application payload exceeds the configured limit");
             return;
         }
         if (message.type() == null) {
-            sendError(connection, message.id(), "missing_type", "business message type is required");
+            sendError(connection, message.id(), "missing_type", "application message type is required");
             return;
         }
-        BusinessMessageHandler handler = handlers.stream()
+        ApplicationMessageHandler handler = handlers.stream()
                 .filter(candidate -> candidate.supports(message.type()))
                 .findFirst()
                 .orElse(null);
@@ -359,7 +364,7 @@ public final class EasyWsEngine implements AutoCloseable {
             sendError(connection, message.id(), "unhandled", "no handler accepted this message");
             return;
         }
-        BusinessMessageContext context = new BusinessMessageContext(
+        ApplicationMessageContext context = new ApplicationMessageContext(
                 state.sessionId,
                 state.subject,
                 message.type(),
@@ -369,8 +374,8 @@ public final class EasyWsEngine implements AutoCloseable {
         try {
             handler.handle(context);
         } catch (RuntimeException ex) {
-            log.info("business handler failed session={} type={}", state.sessionId, message.type());
-            sendError(connection, message.id(), "handler_failed", "business handler failed");
+            log.info("application handler failed session={} type={}", state.sessionId, message.type());
+            sendError(connection, message.id(), "handler_failed", "application handler failed");
         }
     }
 
@@ -483,6 +488,10 @@ public final class EasyWsEngine implements AutoCloseable {
     }
 
     private Envelope normalizeOutbound(Envelope message) {
+        if (message instanceof ApplicationMessage application
+                && (application.id() == null || application.id().isBlank())) {
+            return new ApplicationMessage(newMessageId(), application.type(), application.payload());
+        }
         return message;
     }
 
@@ -493,21 +502,30 @@ public final class EasyWsEngine implements AutoCloseable {
             String subject,
             String reconnectToken
     ) {
-        send(connection, new AuthResultMessage(requestId, AuthResultPayload.success(sessionId, subject, reconnectToken)));
+        send(connection, new AuthResultMessage(
+                newMessageId(),
+                requestId,
+                AuthResultPayload.success(sessionId, subject, reconnectToken)
+        ));
     }
 
     private void sendAuthFailure(ClientConnection connection, String requestId, String code) {
-        send(connection, new AuthResultMessage(requestId, AuthResultPayload.failure(code)));
+        send(connection, new AuthResultMessage(newMessageId(), requestId, AuthResultPayload.failure(code)));
     }
 
     private void sendError(ClientConnection connection, String requestId, String code, String message) {
-        send(connection, new ErrorMessage(requestId, code, message));
+        String replyTo = requestId == null || requestId.isBlank() ? null : requestId;
+        send(connection, new ErrorMessage(newMessageId(), replyTo, code, message));
     }
 
     private void send(ClientConnection connection, Envelope envelope) {
         if (connection.isOpen()) {
             connection.send(codec.write(envelope));
         }
+    }
+
+    private static String newMessageId() {
+        return UUID.randomUUID().toString();
     }
 
     private static final class ConnectionState {

@@ -38,7 +38,7 @@ class MessageDispatchTest {
     void dispatchesBusinessMessageAndHidesSecrets() throws Exception {
         try (WsTestClient client = authenticated("demo", "demo")) {
             String sessionId = sessionId(client);
-            client.send("{\"kind\":\"business\",\"id\":\"b1\",\"type\":\"echo\",\"payload\":{\"n\":1}}");
+            client.send("{\"kind\":\"application\",\"id\":\"b1\",\"type\":\"echo\",\"payload\":{\"n\":1}}");
             waitForHandler();
             assertEquals(1, handler.contexts().size());
             String context = handler.contexts().get(0);
@@ -52,16 +52,20 @@ class MessageDispatchTest {
     void unknownTypeAndHandlerFailureStayIsolated() throws Exception {
         try (WsTestClient first = authenticated("demo", "demo");
              WsTestClient second = authenticated("other", "other")) {
-            first.send("{\"kind\":\"business\",\"id\":\"u1\",\"type\":\"missing\",\"payload\":{}}");
+            first.send("{\"kind\":\"application\",\"id\":\"u1\",\"type\":\"missing\",\"payload\":{}}");
             JsonNode unhandled = first.awaitKind("error", Duration.ofSeconds(3));
             assertEquals("unhandled", unhandled.path("payload").path("code").asString());
+            assertEquals("u1", unhandled.path("replyTo").asString());
+            assertFalse(unhandled.path("id").asString().isBlank());
+            assertFalse(unhandled.path("id").asString().equals("u1"));
             assertFalse(first.isClosed());
 
-            first.send("{\"kind\":\"business\",\"id\":\"f1\",\"type\":\"fail\",\"payload\":{}}");
+            first.send("{\"kind\":\"application\",\"id\":\"f1\",\"type\":\"fail\",\"payload\":{}}");
             JsonNode failed = first.awaitKind("error", Duration.ofSeconds(3));
             assertEquals("handler_failed", failed.path("payload").path("code").asString());
+            assertEquals("f1", failed.path("replyTo").asString());
 
-            second.send("{\"kind\":\"business\",\"id\":\"e1\",\"type\":\"echo\",\"payload\":{\"n\":2}}");
+            second.send("{\"kind\":\"application\",\"id\":\"e1\",\"type\":\"echo\",\"payload\":{\"n\":2}}");
             waitForContext("|other|echo|");
             assertTrue(handler.contexts().stream().anyMatch(item -> item.contains("|other|echo|")));
         }
@@ -76,8 +80,10 @@ class MessageDispatchTest {
             assertFalse(sessionA.equals(sessionB));
             DeliveryResult delivered = messenger.sendToSession(sessionA, "notice", "{\"text\":\"hi\"}");
             assertTrue(delivered.delivered());
-            JsonNode inbound = first.awaitKind("business", Duration.ofSeconds(3));
+            JsonNode inbound = first.awaitKind("application", Duration.ofSeconds(3));
             assertEquals("notice", inbound.path("type").asString());
+            assertFalse(inbound.path("id").asString().isBlank());
+            assertTrue(inbound.path("replyTo").isMissingNode());
 
             DeliveryResult missing = messenger.sendToSession("missing-session", "notice", "{\"text\":\"hi\"}");
             assertFalse(missing.delivered());
@@ -85,8 +91,10 @@ class MessageDispatchTest {
             List<DeliveryResult> fanout = messenger.sendToSubject("demo", "notice", "{\"text\":\"all\"}");
             assertEquals(2, fanout.size());
             assertTrue(fanout.stream().allMatch(DeliveryResult::delivered));
-            first.awaitKind("business", Duration.ofSeconds(3));
-            second.awaitKind("business", Duration.ofSeconds(3));
+            JsonNode firstFanout = first.awaitKind("application", Duration.ofSeconds(3));
+            JsonNode secondFanout = second.awaitKind("application", Duration.ofSeconds(3));
+            assertEquals(firstFanout.path("id").asString(), secondFanout.path("id").asString());
+            assertFalse(firstFanout.path("id").asString().isBlank());
         }
     }
 
@@ -94,7 +102,7 @@ class MessageDispatchTest {
     void oversizedPayloadIsRejected() throws Exception {
         try (WsTestClient client = authenticated("demo", "demo")) {
             String big = "x".repeat(80);
-            client.send("{\"kind\":\"business\",\"id\":\"big\",\"type\":\"echo\",\"payload\":{\"text\":\"" + big + "\"}}");
+            client.send("{\"kind\":\"application\",\"id\":\"big\",\"type\":\"echo\",\"payload\":{\"text\":\"" + big + "\"}}");
             JsonNode error = client.awaitKind("error", Duration.ofSeconds(3));
             assertEquals("payload_too_large", error.path("payload").path("code").asString());
             assertTrue(handler.contexts().isEmpty());
@@ -106,8 +114,23 @@ class MessageDispatchTest {
     void heartbeatDoesNotReachBusinessHandler() throws Exception {
         try (WsTestClient client = authenticated("demo", "demo")) {
             client.send("{\"kind\":\"heartbeat\",\"id\":\"h1\",\"payload\":{}}");
-            client.awaitKind("heartbeat_ack", Duration.ofSeconds(3));
+            JsonNode ack = client.awaitKind("heartbeat_ack", Duration.ofSeconds(3));
+            assertEquals("h1", ack.path("replyTo").asString());
+            assertFalse(ack.path("id").asString().equals("h1"));
             assertTrue(handler.contexts().isEmpty());
+        }
+    }
+
+    @Test
+    void missingIdIsRejectedAndConnectionStaysOpen() throws Exception {
+        try (WsTestClient client = authenticated("demo", "demo")) {
+            client.send("{\"kind\":\"application\",\"type\":\"echo\",\"payload\":{\"n\":1}}");
+            JsonNode error = client.awaitKind("error", Duration.ofSeconds(3));
+            assertEquals("missing_id", error.path("payload").path("code").asString());
+            assertFalse(error.path("id").asString().isBlank());
+            assertTrue(error.path("replyTo").isMissingNode());
+            assertTrue(handler.contexts().isEmpty());
+            assertFalse(client.isClosed());
         }
     }
 

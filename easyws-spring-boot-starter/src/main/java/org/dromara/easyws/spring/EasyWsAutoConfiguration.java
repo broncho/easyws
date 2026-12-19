@@ -9,9 +9,9 @@ import org.dromara.easyws.cluster.SessionDirectory;
 import org.dromara.easyws.cluster.local.LocalNodeDeliveryBus;
 import org.dromara.easyws.cluster.memory.InMemorySessionDirectory;
 import org.dromara.easyws.config.EasyWsSettings;
-import org.dromara.easyws.dispatch.BusinessMessageHandler;
+import org.dromara.easyws.dispatch.ApplicationMessageHandler;
 import org.dromara.easyws.engine.EasyWsEngine;
-import org.dromara.easyws.protocol.EnvelopeCodec;
+import org.dromara.easyws.protocol.codec.EnvelopeCodec;
 import org.dromara.easyws.send.EasyWsMessenger;
 import org.dromara.easyws.spring.websocket.EasyWsHandshakeInterceptor;
 import org.dromara.easyws.spring.websocket.EasyWsWebSocketHandler;
@@ -87,7 +87,7 @@ public class EasyWsAutoConfiguration {
             SessionDirectory directory,
             NodeDeliveryBus deliveryBus,
             ObjectProvider<Authenticator> authenticators,
-            ObjectProvider<BusinessMessageHandler> handlers,
+            ObjectProvider<ApplicationMessageHandler> handlers,
             EnvelopeCodec codec
     ) {
         EasyWsSettings settings = new EasyWsSettings(
@@ -102,7 +102,7 @@ public class EasyWsAutoConfiguration {
                 "redis".equalsIgnoreCase(properties.getCluster().getMode())
         );
         List<Authenticator> authenticatorList = authenticators.orderedStream().toList();
-        List<BusinessMessageHandler> handlerList = handlers.orderedStream().toList();
+        List<ApplicationMessageHandler> handlerList = handlers.orderedStream().toList();
         return new EasyWsEngine(
                 settings,
                 directory,

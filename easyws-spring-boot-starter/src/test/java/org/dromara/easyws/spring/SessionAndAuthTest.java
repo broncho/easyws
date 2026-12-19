@@ -66,6 +66,8 @@ class SessionAndAuthTest {
             assertTrue(ok.path("payload").path("ok").asBoolean());
             assertFalse(ok.path("payload").path("sessionId").asString().isBlank());
             assertFalse(ok.path("payload").path("reconnectToken").asString().isBlank());
+            assertEquals("a1", ok.path("replyTo").asString());
+            assertFalse(ok.path("id").asString().equals("a1"));
         }
         try (WsTestClient client = new WsTestClient()) {
             client.connect(uri());
@@ -121,7 +123,7 @@ class SessionAndAuthTest {
         handler.clear();
         try (WsTestClient client = new WsTestClient()) {
             client.connect(uri());
-            client.send("{\"kind\":\"business\",\"id\":\"b1\",\"type\":\"echo\",\"payload\":{\"text\":\"nope\"}}");
+            client.send("{\"kind\":\"application\",\"id\":\"b1\",\"type\":\"echo\",\"payload\":{\"text\":\"nope\"}}");
             JsonNode error = client.awaitKind("error", Duration.ofSeconds(3));
             assertEquals("unauthenticated", error.path("payload").path("code").asString());
             assertTrue(handler.contexts().isEmpty());

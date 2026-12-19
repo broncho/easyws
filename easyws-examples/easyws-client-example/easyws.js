@@ -6,7 +6,7 @@ const FRAMEWORK_KINDS = new Set([
   "reconnect",
   "close",
   "error",
-  "business",
+  "application",
 ]);
 
 export class EasyWsClient {
@@ -38,7 +38,7 @@ export class EasyWsClient {
 
   send(type, payload) {
     this.sendEnvelope({
-      kind: "business",
+      kind: "application",
       id: crypto.randomUUID(),
       type,
       payload: payload ?? {},
@@ -120,13 +120,13 @@ export class EasyWsClient {
     }
     if (message.kind === "error") {
       this.onError({
-        id: message.id,
+        id: message.replyTo ?? message.id,
         code: message.payload?.code,
         message: message.payload?.message,
       });
       return;
     }
-    if (message.kind === "business") {
+    if (message.kind === "application") {
       this.onBusiness(message);
     }
   }

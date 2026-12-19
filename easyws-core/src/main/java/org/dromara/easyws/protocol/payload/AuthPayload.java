@@ -1,4 +1,4 @@
-package org.dromara.easyws.protocol;
+package org.dromara.easyws.protocol.payload;
 
 import org.dromara.easyws.auth.AuthCredential;
 

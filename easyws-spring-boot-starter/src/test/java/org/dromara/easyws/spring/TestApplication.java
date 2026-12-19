@@ -1,6 +1,6 @@
 package org.dromara.easyws.spring;
 
-import org.dromara.easyws.dispatch.BusinessMessageHandler;
+import org.dromara.easyws.dispatch.ApplicationMessageHandler;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
@@ -21,7 +21,7 @@ public class TestApplication {
         return new RecordingHandler();
     }
 
-    public static final class RecordingHandler implements BusinessMessageHandler {
+    public static final class RecordingHandler implements ApplicationMessageHandler {
         private final List<String> contexts = new CopyOnWriteArrayList<>();
 
         @Override
@@ -30,7 +30,7 @@ public class TestApplication {
         }
 
         @Override
-        public void handle(org.dromara.easyws.dispatch.BusinessMessageContext context) {
+        public void handle(org.dromara.easyws.dispatch.ApplicationMessageContext context) {
             contexts.add(context.sessionId() + "|" + context.subject() + "|" + context.type() + "|" + context.payload());
             if ("fail".equals(context.type())) {
                 throw new IllegalStateException("handler failed");

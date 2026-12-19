@@ -8,6 +8,7 @@ import tools.jackson.databind.JsonNode;
 import java.net.URI;
 import java.time.Duration;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -31,6 +32,7 @@ class HeartbeatTest {
             client.send("{\"kind\":\"heartbeat\",\"id\":\"h1\",\"payload\":{}}");
             JsonNode ack = client.awaitKind("heartbeat_ack", Duration.ofSeconds(2));
             assertTrue(ack.path("payload").path("ok").asBoolean());
+            assertEquals("h1", ack.path("replyTo").asString());
             assertFalse(client.isClosed());
         }
         WsTestClient silent = authenticated();

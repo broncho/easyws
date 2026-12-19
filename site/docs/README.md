@@ -1,14 +1,14 @@
 ---
 home: true
 heroText: easyws
-tagline: 面向浏览器的 WebSocket 通信框架，业务只处理业务消息
+tagline: 面向浏览器的 WebSocket 通信框架，业务只处理应用消息
 actionText: 开始使用 →
 actionLink: /pages/quick-start/
 features:
   - title: 接入简单
     details: 引入 Spring Boot Starter 后自动装配，配置都在 easyws 前缀下，默认端点是 /easyws。
   - title: 会话完整
-    details: 连接后先认证，再收发业务消息。框架处理心跳、意外断线和保留时间内的重连。
+    details: 连接后先认证，再收发应用消息。框架处理心跳、意外断线和保留时间内的重连。
   - title: 认证可替换
     details: 默认支持用户名密码和 HS256 令牌。接入方可以按 authType 替换对应认证实现。
   - title: 按会话或主体发送

@@ -1,7 +1,7 @@
 package org.dromara.easyws.example;
 
-import org.dromara.easyws.dispatch.BusinessMessageContext;
-import org.dromara.easyws.dispatch.BusinessMessageHandler;
+import org.dromara.easyws.dispatch.ApplicationMessageContext;
+import org.dromara.easyws.dispatch.ApplicationMessageHandler;
 import org.dromara.easyws.send.EasyWsMessenger;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
@@ -15,7 +15,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 @Component
-public class EchoMessageHandler implements BusinessMessageHandler {
+public class EchoMessageHandler implements ApplicationMessageHandler {
 
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
@@ -37,7 +37,7 @@ public class EchoMessageHandler implements BusinessMessageHandler {
     }
 
     @Override
-    public void handle(BusinessMessageContext context) {
+    public void handle(ApplicationMessageContext context) {
         messenger.getObject().sendToSession(context.sessionId(), "echo", context.payload());
         String sessionId = context.sessionId();
         scheduler.schedule(() -> {

@@ -2,11 +2,12 @@ package org.dromara.easyws.send;
 
 import org.dromara.easyws.cluster.DeliveryResult;
 import org.dromara.easyws.engine.EasyWsEngine;
-import org.dromara.easyws.protocol.BusinessMessage;
-import org.dromara.easyws.protocol.EnvelopeCodec;
+import org.dromara.easyws.protocol.codec.EnvelopeCodec;
+import org.dromara.easyws.protocol.message.ApplicationMessage;
 import tools.jackson.databind.JsonNode;
 
 import java.util.List;
+import java.util.UUID;
 
 public final class EasyWsMessenger {
 
@@ -19,7 +20,7 @@ public final class EasyWsMessenger {
     }
 
     public DeliveryResult sendToSession(String sessionId, String type, JsonNode payload) {
-        return engine.sendToSession(sessionId, new BusinessMessage(null, type, payload));
+        return engine.sendToSession(sessionId, new ApplicationMessage(newMessageId(), type, payload));
     }
 
     public DeliveryResult sendToSession(String sessionId, String type, String payloadJson) {
@@ -28,7 +29,7 @@ public final class EasyWsMessenger {
     }
 
     public List<DeliveryResult> sendToSubject(String subject, String type, JsonNode payload) {
-        return engine.sendToSubject(subject, new BusinessMessage(null, type, payload));
+        return engine.sendToSubject(subject, new ApplicationMessage(newMessageId(), type, payload));
     }
 
     public List<DeliveryResult> sendToSubject(String subject, String type, String payloadJson) {
@@ -42,5 +43,9 @@ public final class EasyWsMessenger {
 
     public void closeSession(String sessionId) {
         engine.closeSession(sessionId);
+    }
+
+    private static String newMessageId() {
+        return UUID.randomUUID().toString();
     }
 }

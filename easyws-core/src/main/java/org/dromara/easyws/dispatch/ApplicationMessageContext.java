@@ -2,7 +2,7 @@ package org.dromara.easyws.dispatch;
 
 import tools.jackson.databind.JsonNode;
 
-public record BusinessMessageContext(
+public record ApplicationMessageContext(
         String sessionId,
         String subject,
         String type,

@@ -62,7 +62,7 @@ class ClusterRedisTest {
         EasyWsMessenger messengerB = nodeB.getBean(EasyWsMessenger.class);
         DeliveryResult delivered = messengerB.sendToSession(sessionId, "notice", "{\"text\":\"from-b\"}");
         assertTrue(delivered.delivered());
-        JsonNode inbound = client.awaitKind("business", Duration.ofSeconds(5));
+        JsonNode inbound = client.awaitKind("application", Duration.ofSeconds(5));
         assertEquals("from-b", inbound.path("payload").path("text").asString());
 
         client.close();
@@ -80,7 +80,7 @@ class ClusterRedisTest {
         DeliveryResult again = nodeA.getBean(EasyWsMessenger.class)
                 .sendToSession(sessionId, "notice", "{\"text\":\"from-a\"}");
         assertTrue(again.delivered());
-        resumed.awaitKind("business", Duration.ofSeconds(5));
+        resumed.awaitKind("application", Duration.ofSeconds(5));
         resumed.close();
     }
 

@@ -51,7 +51,7 @@
         <label>业务类型 <input id="type" value="echo"></label>
         <label>业务载荷 <textarea id="payload">{"text":"hello"}</textarea></label>
         <div class="actions">
-          <button id="send">发送业务消息</button>
+          <button id="send">发送应用消息</button>
         </div>
       </section>
     </div>
@@ -169,8 +169,8 @@
           log("错误 " + JSON.stringify({ code: error.code, message: error.message }));
         },
         onBusiness: (message) => {
-          setLastEvent("收到业务消息");
-          log("收到业务消息 " + JSON.stringify(message));
+          setLastEvent("收到应用消息");
+          log("收到应用消息 " + JSON.stringify(message));
         },
         onClose: (event) => {
           if (event.reason === "user") {
@@ -198,7 +198,7 @@
 
     document.getElementById("send").onclick = () => {
       client.send(document.getElementById("type").value, JSON.parse(document.getElementById("payload").value));
-      log("已发送业务消息");
+      log("已发送应用消息");
     };
 
     document.getElementById("drop").onclick = () => {

@@ -5,7 +5,7 @@
   <img alt="websocket" src="https://img.shields.io/badge/WebSocket-JSON-blue"/>
 </p>
 
-`easyws` 是面向浏览器的 WebSocket 通信框架。业务代码只处理业务消息；连接、认证、心跳、重连和会话投递由框架负责。引入 Spring Boot Starter 后即可在应用中接受浏览器连接。
+`easyws` 是面向浏览器的 WebSocket 通信框架。业务代码只处理应用消息；连接、认证、心跳、重连和会话投递由框架负责。引入 Spring Boot Starter 后即可在应用中接受浏览器连接。
 
 ---
 
@@ -38,7 +38,7 @@
 ### 认证
 - **basic**：用户名和密码
 - **token**：HS256 JWT，主体取自 `sub`
-- 认证成功前不接受业务消息
+- 认证成功前不接受应用消息
 
 ### 投递与部署
 - **按会话发送**、**按主体发送**、查询在线会话、关闭会话
@@ -99,13 +99,13 @@ easyws:
 
 未配置 `hmac-secret` 时，默认 token 认证会拒绝全部令牌请求。
 
-### 4. 处理业务消息
+### 4. 处理应用消息
 
-实现 `BusinessMessageHandler` 并注册为 Spring Bean：
+实现 `ApplicationMessageHandler` 并注册为 Spring Bean：
 
 ```java
 @Component
-public class EchoMessageHandler implements BusinessMessageHandler {
+public class EchoMessageHandler implements ApplicationMessageHandler {
 
     private final EasyWsMessenger messenger;
 
@@ -119,13 +119,13 @@ public class EchoMessageHandler implements BusinessMessageHandler {
     }
 
     @Override
-    public void handle(BusinessMessageContext context) {
+    public void handle(ApplicationMessageContext context) {
         messenger.sendToSession(context.sessionId(), "echo", context.payload());
     }
 }
 ```
 
-启动应用后，浏览器连接 `ws://localhost:8080/easyws`。连接建立后先发送认证消息，成功后再发送业务消息。
+启动应用后，浏览器连接 `ws://localhost:8080/easyws`。连接建立后先发送认证消息，成功后再发送应用消息。
 
 ---
 
@@ -194,7 +194,7 @@ easyws:
 
 ## 认证 Authentication
 
-连接建立后，客户端必须先发送 `auth` 消息。`payload` 必须包含 `authType`，取值只能是 `basic` 或 `token`。缺少 `authType` 或取值无法识别时，框架返回认证错误，不建立可收发业务消息的会话。
+连接建立后，客户端必须先发送 `auth` 消息。`payload` 必须包含 `authType`，取值只能是 `basic` 或 `token`。缺少 `authType` 或取值无法识别时，框架返回认证错误，不建立可收发应用消息的会话。
 
 ### 用户名和密码
 
@@ -256,7 +256,7 @@ easyws:
 
 ## 协议与传输
 
-每条消息都是 JSON 文本，必须包含 `kind` 和 `id`，可以包含 `type` 与 `payload`。
+每条消息都是 JSON 文本，必须包含 `kind` 和 `id`，可以包含 `type` 与 `payload`。入站 `id` 由客户端提供，出站 `id` 由服务端提供。响应类消息另外带有 `replyTo`，其值等于对应请求的 `id`。
 
 | kind | 处理方 | 说明 |
 | --- | --- | --- |
@@ -267,22 +267,33 @@ easyws:
 | `reconnect` | 框架 | 使用原会话凭证重连 |
 | `close` | 框架 | 主动结束会话 |
 | `error` | 框架 | 错误代码和说明 |
-| `business` | 业务扩展点 | 业务消息，靠 `type` 区分 |
+| `application` | 应用扩展点 | 应用消息，靠 `type` 区分 |
 
-未知 `kind` 会返回错误，连接保持打开。接入方不能新增 `kind`，业务扩展通过 `business.type` 完成。
+未知 `kind` 会返回错误，连接保持打开。入站消息缺少 `id` 时同样返回错误，连接保持打开。接入方不能新增 `kind`，应用扩展通过 `application.type` 完成。
 
-业务消息示例：
+应用消息示例：
 
 ```json
 {
-  "kind": "business",
+  "kind": "application",
   "id": "b1",
   "type": "echo",
   "payload": { "text": "hello" }
 }
 ```
 
-`payload` 保持开放 JSON，框架不要求固定的业务子结构。没有处理器接受该 `type` 时，框架向客户端返回错误，连接保持打开。
+`payload` 保持开放 JSON，框架不要求固定的应用子结构。没有处理器接受该 `type` 时，框架向客户端返回错误，连接保持打开。服务端主动推送的应用消息带有服务端生成的 `id`，不带 `replyTo`。按主体广播时，各会话收到同一个 `id`。
+
+心跳确认示例：
+
+```json
+{
+  "kind": "heartbeat_ack",
+  "id": "s9",
+  "replyTo": "h1",
+  "payload": { "ok": true }
+}
+```
 
 ### WS 与 WSS
 
@@ -315,7 +326,7 @@ easyws:
 
 ## 消息发送
 
-业务代码注入 `EasyWsMessenger`：
+应用代码注入 `EasyWsMessenger`：
 
 ```java
 messenger.sendToSession(sessionId, "notice", payload);
@@ -329,7 +340,7 @@ messenger.closeSession(sessionId);
 - `onlineSessions`：查询该主体当前在线会话。
 - `closeSession`：关闭指定会话。
 
-业务处理器收到的上下文包含 `sessionId`、`subject`、`type`、`payload` 和 `messageId`，不包含密码、令牌或重连凭证。
+应用处理器收到的上下文包含 `sessionId`、`subject`、`type`、`payload` 和 `messageId`，不包含密码、令牌或重连凭证。应用回发是主动推送，不会自动带上 `replyTo`。
 
 ---
 
@@ -362,9 +373,9 @@ Redis 连接继续使用 `spring.data.redis`。框架复用 Spring Data Redis �
 
 ## 扩展点
 
-### 1. 自定义业务处理
+### 1. 自定义应用处理
 
-实现 `BusinessMessageHandler` 并注册为 Bean。`supports` 返回 `true` 的处理器会收到对应 `type` 的业务消息。
+实现 `ApplicationMessageHandler` 并注册为 Bean。`supports` 返回 `true` 的处理器会收到对应 `type` 的应用消息。
 
 ### 2. 自定义认证
 

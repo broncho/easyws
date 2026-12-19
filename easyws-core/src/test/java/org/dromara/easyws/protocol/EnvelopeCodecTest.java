@@ -2,6 +2,19 @@ package org.dromara.easyws.protocol;
 
 import org.dromara.easyws.auth.BasicCredential;
 import org.dromara.easyws.auth.TokenCredential;
+import org.dromara.easyws.protocol.codec.EnvelopeCodec;
+import org.dromara.easyws.protocol.codec.MissingIdException;
+import org.dromara.easyws.protocol.codec.UnknownKindException;
+import org.dromara.easyws.protocol.message.ApplicationMessage;
+import org.dromara.easyws.protocol.message.AuthMessage;
+import org.dromara.easyws.protocol.message.AuthResultMessage;
+import org.dromara.easyws.protocol.message.CloseMessage;
+import org.dromara.easyws.protocol.message.ErrorMessage;
+import org.dromara.easyws.protocol.message.HeartbeatAckMessage;
+import org.dromara.easyws.protocol.message.HeartbeatMessage;
+import org.dromara.easyws.protocol.message.ReconnectMessage;
+import org.dromara.easyws.protocol.payload.AuthPayload;
+import org.dromara.easyws.protocol.payload.AuthResultPayload;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -10,6 +23,7 @@ import tools.jackson.databind.node.ObjectNode;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -26,21 +40,26 @@ class EnvelopeCodecTest {
                 new AuthMessage("a1", new AuthPayload("basic", new BasicCredential("demo", "demo", null))),
                 AuthMessage.class
         );
-        assertRoundTrip(new AuthResultMessage("a1", AuthResultPayload.success("s1", "demo", "token")), AuthResultMessage.class);
+        assertRoundTrip(new AuthResultMessage("s1", "a1", AuthResultPayload.success("s1", "demo", "token")), AuthResultMessage.class);
         assertRoundTrip(new HeartbeatMessage("h1"), HeartbeatMessage.class);
-        assertRoundTrip(new HeartbeatAckMessage("h1", true), HeartbeatAckMessage.class);
+        assertRoundTrip(new HeartbeatAckMessage("s2", "h1", true), HeartbeatAckMessage.class);
         assertRoundTrip(new ReconnectMessage("r1", "s1", "token"), ReconnectMessage.class);
         assertRoundTrip(new CloseMessage("c1"), CloseMessage.class);
-        assertRoundTrip(new ErrorMessage("e1", "unhandled", "no handler accepted this message"), ErrorMessage.class);
+        assertRoundTrip(new ErrorMessage("s3", "e1", "unhandled", "no handler accepted this message"), ErrorMessage.class);
 
         ObjectNode payload = mapper.createObjectNode();
         payload.put("text", "hello");
-        BusinessMessage business = new BusinessMessage("b1", "echo", payload);
-        Envelope parsed = codec.parse(codec.write(business));
-        BusinessMessage restored = assertInstanceOf(BusinessMessage.class, parsed);
+        ApplicationMessage application = new ApplicationMessage("b1", "echo", payload);
+        Envelope parsed = codec.parse(codec.write(application));
+        ApplicationMessage restored = assertInstanceOf(ApplicationMessage.class, parsed);
         assertEquals("b1", restored.id());
         assertEquals("echo", restored.type());
         assertEquals("hello", restored.payload().path("text").asString());
+        assertNull(restored.replyTo());
+        JsonNode written = mapper.readTree(codec.write(application));
+        assertEquals("application", written.path("kind").asString());
+        assertTrue(written.path("replyTo").isMissingNode());
+        assertTrue(written.path("payload").isObject());
     }
 
     @Test
@@ -51,6 +70,16 @@ class EnvelopeCodecTest {
         assertTrue(heartbeat.path("payload").isObject());
         assertEquals("close", close.path("kind").asString());
         assertTrue(close.path("payload").isObject());
+    }
+
+    @Test
+    void writesReplyToOnResponseMessages() {
+        JsonNode ack = mapper.readTree(codec.write(new HeartbeatAckMessage("s9", "h1", true)));
+        assertEquals("s9", ack.path("id").asString());
+        assertEquals("h1", ack.path("replyTo").asString());
+        JsonNode error = mapper.readTree(codec.write(new ErrorMessage("s12", null, "missing_id", "message id is required")));
+        assertEquals("s12", error.path("id").asString());
+        assertTrue(error.path("replyTo").isMissingNode());
     }
 
     @Test
@@ -98,6 +127,12 @@ class EnvelopeCodecTest {
     }
 
     @Test
+    void missingIdIsRejected() {
+        assertThrows(MissingIdException.class, () -> codec.parse("{\"kind\":\"auth\",\"payload\":{}}"));
+        assertThrows(MissingIdException.class, () -> codec.parse("{\"kind\":\"auth\",\"id\":\"  \",\"payload\":{}}"));
+    }
+
+    @Test
     void invalidEnvelopeIsRejected() {
         assertThrows(RuntimeException.class, () -> codec.parse("[]"));
         AuthMessage missing = assertInstanceOf(
@@ -112,6 +147,7 @@ class EnvelopeCodecTest {
         assertInstanceOf(type, parsed);
         assertEquals(original.kind(), parsed.kind());
         assertEquals(original.id(), parsed.id());
+        assertEquals(original.replyTo(), parsed.replyTo());
         if (original instanceof AuthMessage auth) {
             AuthMessage restored = (AuthMessage) parsed;
             assertEquals(auth.payload().authType(), restored.payload().authType());

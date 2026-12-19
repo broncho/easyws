@@ -11,7 +11,7 @@ public enum MessageKind {
     RECONNECT("reconnect"),
     CLOSE("close"),
     ERROR("error"),
-    BUSINESS("business");
+    APPLICATION("application");
 
     private final String wireName;
 
@@ -24,7 +24,7 @@ public enum MessageKind {
     }
 
     public boolean frameworkMessage() {
-        return this != BUSINESS;
+        return this != APPLICATION;
     }
 
     public static Optional<MessageKind> fromWire(String value) {
