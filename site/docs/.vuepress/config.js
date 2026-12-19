@@ -3,6 +3,9 @@ module.exports = {
   description: "面向浏览器的 WebSocket 通信框架",
   base: "/docs/",
   theme: "vdoing",
+  head: [
+    ["link", { rel: "icon", href: "/favicon.png" }]
+  ],
   markdown: {
     lineNumbers: true
   },
@@ -23,7 +26,7 @@ module.exports = {
       }
     ],
     sidebarDepth: 2,
-    logo: "/img/logo.svg",
+    logo: "/img/logo.png",
     searchMaxSuggestions: 10,
     lastUpdated: "上次更新",
     docsDir: "docs",

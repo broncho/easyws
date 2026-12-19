@@ -1,5 +1,7 @@
 ---
 home: true
+heroImage: /img/logo-full.png
+heroAlt: easyws
 heroText: easyws
 tagline: 面向浏览器的 WebSocket 通信框架，业务只处理应用消息
 actionText: 开始使用 →

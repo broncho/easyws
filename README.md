@@ -1,3 +1,6 @@
+<p align="center">
+  <img alt="easyws" src="docs/img/logo.png" width="280"/>
+</p>
 <h1 align="center">easyws</h1>
 <p align="center">
   <img alt="java" src="https://img.shields.io/badge/Java-17-blue"/>

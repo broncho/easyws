@@ -20,6 +20,8 @@ cp "$JAR" "$DEPLOY_ROOT/dist/easyws-server-example.jar"
 cp "$EXAMPLES_ROOT/easyws-client-example/index.html" "$DEPLOY_ROOT/client/"
 cp "$EXAMPLES_ROOT/easyws-client-example/easyws.js" "$DEPLOY_ROOT/client/"
 cp "$EXAMPLES_ROOT/easyws-client-example/style.css" "$DEPLOY_ROOT/client/"
+cp "$EXAMPLES_ROOT/easyws-client-example/logo.png" "$DEPLOY_ROOT/client/"
+cp "$EXAMPLES_ROOT/easyws-client-example/favicon.png" "$DEPLOY_ROOT/client/"
 
 if ! command -v npm >/dev/null 2>&1; then
   echo "npm not found. Install Node.js 18 or later to build the documentation site." >&2

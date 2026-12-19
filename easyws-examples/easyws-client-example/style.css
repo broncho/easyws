@@ -32,8 +32,14 @@ body {
   display: flex;
   justify-content: space-between;
   gap: 16px;
-  align-items: flex-start;
+  align-items: center;
   margin-bottom: 20px;
+}
+
+.hero .brand {
+  width: 120px;
+  height: auto;
+  flex: none;
 }
 
 .hero h1 {
@@ -199,6 +205,10 @@ button.danger {
   .layout,
   .meta {
     display: block;
+  }
+
+  .hero .brand {
+    margin-bottom: 12px;
   }
 
   .status-pill {

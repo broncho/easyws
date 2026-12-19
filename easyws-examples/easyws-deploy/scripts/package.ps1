@@ -24,6 +24,8 @@ Copy-Item $jar.FullName (Join-Path $dist "easyws-server-example.jar") -Force
 Copy-Item (Join-Path $ExamplesRoot "easyws-client-example\index.html") $client -Force
 Copy-Item (Join-Path $ExamplesRoot "easyws-client-example\easyws.js") $client -Force
 Copy-Item (Join-Path $ExamplesRoot "easyws-client-example\style.css") $client -Force
+Copy-Item (Join-Path $ExamplesRoot "easyws-client-example\logo.png") $client -Force
+Copy-Item (Join-Path $ExamplesRoot "easyws-client-example\favicon.png") $client -Force
 
 $npm = Get-Command npm -ErrorAction SilentlyContinue
 if (-not $npm) {
