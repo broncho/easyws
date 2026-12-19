@@ -6,7 +6,7 @@
 
     <groupId>io.github.broncho</groupId>
     <artifactId>easyws-parent</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
+    <version>0.1.0</version>
     <packaging>pom</packaging>
     <name>easyws</name>
     <description>Browser to server WebSocket communication framework</description>
@@ -125,6 +125,8 @@
                     <version>0.12.0</version>
                     <configuration>
                         <publishingServerId>central</publishingServerId>
+                        <autoPublish>true</autoPublish>
+                        <waitUntil>published</waitUntil>
                     </configuration>
                 </plugin>
             </plugins>

@@ -29,6 +29,7 @@
 - [扩展点](#扩展点)
 - [示例](#示例)
 - [文档站点](#文档站点)
+- [变更记录](#变更记录)
 
 ---
 
@@ -60,47 +61,27 @@
 - **Maven**：3.9+
 - 集群模式还需要 Redis，以及 Spring Data Redis 提供的 Lettuce 客户端
 
-当前版本是 `0.1.0-SNAPSHOT`。正式构件从 Maven Central 解析。当前快照发布在 `https://central.sonatype.com/repository/maven-snapshots/`，业务项目需要额外加入该仓库。
+最近一次正式版是 `0.1.0`。正式构件从 Maven Central 解析。变更记录见 [CHANGELOG.md](CHANGELOG.md)。
 
 ---
 
 ## 快速开始
 
-### 1. 加入快照仓库
-
-当前版本是快照。在业务项目的 `pom.xml` 中加入 Central 快照仓库：
-
-```xml
-<repositories>
-    <repository>
-        <id>central-portal-snapshots</id>
-        <name>Central Portal Snapshots</name>
-        <url>https://central.sonatype.com/repository/maven-snapshots/</url>
-        <releases>
-            <enabled>false</enabled>
-        </releases>
-        <snapshots>
-            <enabled>true</enabled>
-        </snapshots>
-    </repository>
-</repositories>
-```
-
-开发本仓库时，也可以先在根目录执行 `mvn -DskipTests install`，再引用本地安装的同一版本。
-
-### 2. 引入依赖
+### 1. 引入依赖
 
 ```xml
 <dependency>
     <groupId>io.github.broncho</groupId>
     <artifactId>easyws-spring-boot-starter</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
+    <version>0.1.0</version>
 </dependency>
 ```
 
+开发本仓库时，也可以先在根目录执行 `mvn -DskipTests install`，再引用本地安装的同一版本。
+
 Starter 会自动装配，不需要额外的启用注解。
 
-### 3. 配置文件
+### 2. 配置文件
 
 所有框架配置都在 `easyws` 前缀下。下面是一份可启动的最小配置：
 
@@ -118,7 +99,7 @@ easyws:
 
 未配置 `hmac-secret` 时，默认 token 认证会拒绝全部令牌请求。
 
-### 4. 处理应用消息
+### 3. 处理应用消息
 
 实现 `ApplicationMessageHandler` 并注册为 Spring Bean：
 
@@ -196,7 +177,7 @@ easyws:
 | Spring Boot 自动装配和 WebSocket 端点 | `easyws-spring-boot-starter` | 是 |
 | 服务端示例、浏览器示例和集群部署 | `easyws-examples` | 按需 |
 
-所有模块的 groupId 均为 `io.github.broncho`，当前版本均为 `0.1.0-SNAPSHOT`。
+所有模块的 groupId 均为 `io.github.broncho`。接入文档中的最近一次正式版是 `0.1.0`。
 
 集群模式需要应用自行提供 Redis 连接。Starter 已把 `spring-boot-starter-data-redis` 标为可选依赖：
 
@@ -460,3 +441,9 @@ npm run dev
 ```
 
 预览地址以终端输出为准。站点基础路径是 `/docs/`，默认首页是 `http://localhost:8080/docs/`。如果本机 8080 已被服务端示例占用，先停掉示例，或按 VuePress 提示改用其他端口。集群部署启动后，文档站点在 nginx 入口的 `/docs/`，客户端示例仍在 `/`。
+
+---
+
+## 变更记录
+
+已发布版本见 [CHANGELOG.md](CHANGELOG.md)。
