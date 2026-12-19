@@ -3,6 +3,8 @@ services:
     image: ${REDIS_IMAGE:-redis}:${REDIS_VERSION:-7}
     container_name: easyws-redis
     restart: unless-stopped
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
     volumes:
       - ./conf/redis/redis.conf:/usr/local/etc/redis/redis.conf
       - ./data/redis/data:/data
@@ -20,6 +22,7 @@ services:
     container_name: easyws-node-a
     restart: unless-stopped
     environment:
+      TZ: ${TZ:-Asia/Shanghai}
       EASYWS_CLUSTER_MODE: redis
       EASYWS_CLUSTER_NODE_ID: node-a
       SPRING_DATA_REDIS_HOST: redis
@@ -35,6 +38,7 @@ services:
     container_name: easyws-node-b
     restart: unless-stopped
     environment:
+      TZ: ${TZ:-Asia/Shanghai}
       EASYWS_CLUSTER_MODE: redis
       EASYWS_CLUSTER_NODE_ID: node-b
       SPRING_DATA_REDIS_HOST: redis
@@ -49,6 +53,8 @@ services:
     image: ${NGINX_APP_IMAGE:-easyws-nginx:local}
     container_name: easyws-nginx
     restart: unless-stopped
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
     ports:
       - "${NGINX_PORT:-80}:80"
     depends_on:
