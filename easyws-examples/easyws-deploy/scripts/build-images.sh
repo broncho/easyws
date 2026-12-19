@@ -13,6 +13,10 @@ if [[ ! -f client/index.html ]]; then
   echo "Missing client static files. Run package.sh first." >&2
   exit 1
 fi
+if [[ ! -f site/index.html ]]; then
+  echo "Missing documentation site files. Run package.sh first." >&2
+  exit 1
+fi
 
 docker build -f docker/server/Dockerfile -t easyws-server-example:local .
 docker build -f docker/nginx/Dockerfile -t easyws-nginx:local .

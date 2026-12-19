@@ -1,5 +1,6 @@
 package org.dromara.easyws.engine;
 
+import org.dromara.easyws.auth.AuthUser;
 import org.dromara.easyws.auth.Authenticator;
 import org.dromara.easyws.cluster.DeliveryCommand;
 import org.dromara.easyws.cluster.DeliveryResult;
@@ -218,15 +219,16 @@ public final class EasyWsEngine implements AutoCloseable {
                 .filter(candidate -> candidate.supports(authType))
                 .findFirst()
                 .orElse(null);
-        Optional<String> subject = authenticator == null
+        Optional<AuthUser> user = authenticator == null || payload.credential() == null
                 ? Optional.empty()
                 : authenticator.authenticate(payload.credential());
-        if (subject.isEmpty()) {
+        String subject = user.map(AuthUser::subject).orElse(null);
+        if (subject == null || subject.isBlank()) {
             log.info("authentication rejected connection={} authType={}", connection.connectionId(), authType);
             sendAuthFailure(connection, message.id(), "authentication_failed");
             return;
         }
-        establishSession(connection, state, message.id(), subject.get(), authType);
+        establishSession(connection, state, message.id(), subject, authType);
     }
 
     private void establishSession(

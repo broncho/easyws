@@ -1,8 +1,11 @@
 package org.dromara.easyws.auth.basic;
 
+import org.dromara.easyws.auth.AuthCredential;
+import org.dromara.easyws.auth.AuthUser;
 import org.dromara.easyws.auth.Authenticator;
+import org.dromara.easyws.auth.BasicCredential;
+import org.dromara.easyws.auth.BasicUser;
 import org.dromara.easyws.auth.ConfiguredUser;
-import tools.jackson.databind.JsonNode;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -23,12 +26,12 @@ public final class ConfigBasicAuthenticator implements Authenticator {
     }
 
     @Override
-    public Optional<String> authenticate(JsonNode credential) {
-        if (credential == null || !credential.isObject()) {
+    public Optional<AuthUser> authenticate(AuthCredential credential) {
+        if (!(credential instanceof BasicCredential basic)) {
             return Optional.empty();
         }
-        String username = text(credential, "username");
-        String password = text(credential, "password");
+        String username = blankToNull(basic.username());
+        String password = blankToNull(basic.password());
         if (username == null || password == null) {
             return Optional.empty();
         }
@@ -40,19 +43,14 @@ public final class ConfigBasicAuthenticator implements Authenticator {
                 String subject = user.subject() == null || user.subject().isBlank()
                         ? user.username()
                         : user.subject();
-                return Optional.of(subject);
+                return Optional.of(new BasicUser(user.username(), subject));
             }
         }
         return Optional.empty();
     }
 
-    private static String text(JsonNode node, String field) {
-        JsonNode value = node.get(field);
-        if (value == null || value.isNull() || value.isMissingNode()) {
-            return null;
-        }
-        String text = value.asString();
-        return text == null || text.isBlank() ? null : text;
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value;
     }
 
     private static boolean constantTimeEquals(String left, String right) {

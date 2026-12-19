@@ -9,6 +9,9 @@ if (-not (Test-Path (Join-Path $DeployRoot "dist\easyws-server-example.jar"))) {
 if (-not (Test-Path (Join-Path $DeployRoot "client\index.html"))) {
     throw "Missing client static files. Run package.ps1 first."
 }
+if (-not (Test-Path (Join-Path $DeployRoot "site\index.html"))) {
+    throw "Missing documentation site files. Run package.ps1 first."
+}
 
 docker build -f docker/server/Dockerfile -t easyws-server-example:local .
 if ($LASTEXITCODE -ne 0) {

@@ -225,13 +225,32 @@ easyws:
 }
 ```
 
-`authorization` 是原始 JWT，不要加 `Bearer` 前缀。默认实现用 `easyws.auth.token.hmac-secret` 校验 HS256 签名，主体标识取自 `sub`。令牌过期、算法不是 HS256、缺少 `sub`，或未配置密钥时，认证失败。
+`authorization` 是原始 JWT，不要加 `Bearer` 前缀。默认实现用 `easyws.auth.token.hmac-secret` 校验 HS256 签名，主体标识取自 `sub`。令牌过期、算法不是 HS256、缺少 `sub`，或未配置密钥时，认证失败。token 请求不需要提交 `subject`。
+
+### extras
+
+`auth` 载荷可以带可选字段 `extras`。缺失或为 `null` 时视为未提供。提供时必须是 JSON 对象，框架会把它转成 `Map<String, Object>` 交给认证实现。如果提供的值不是 JSON 对象，框架记录解析失败并忽略该字段，认证继续按其余凭证字段进行。默认 `basic` 和默认 `token` 实现忽略 `extras`。自定义认证可以读取其中的扩展字段。
+
+```json
+{
+  "kind": "auth",
+  "id": "a1",
+  "payload": {
+    "authType": "basic",
+    "username": "demo",
+    "password": "demo",
+    "extras": {
+      "tenantId": "t1"
+    }
+  }
+}
+```
 
 ### 认证结果
 
-成功时返回 `auth_result`，其中包含 `sessionId`、`subject` 和 `reconnectToken`。失败时同样返回 `auth_result`，并带有失败代码。认证材料不会进入业务上下文，也不会以明文写入日志。
+成功时返回 `auth_result`，其中包含 `sessionId`、`subject` 和 `reconnectToken`。失败时同样返回 `auth_result`，并带有失败代码。密码、`authorization`、`extras` 和重连凭证不会进入业务上下文，也不会以明文写入日志。
 
-接入方可以为某个 `authType` 注册自己的 `Authenticator`，替换对应的默认实现。自定义实现只需实现根包接口，不需要继承默认类。
+接入方可以为某个 `authType` 注册自己的 `Authenticator`，替换对应的默认实现。`authenticate` 接收具体凭证：`basic` 为 `BasicCredential`，`token` 为 `TokenCredential`。认证成功时返回 `AuthUser`。自定义实现只需实现根包接口，不需要继承默认类。
 
 ---
 
@@ -349,7 +368,7 @@ Redis 连接继续使用 `spring.data.redis`。框架复用 Spring Data Redis �
 
 ### 2. 自定义认证
 
-实现 `org.dromara.easyws.auth.Authenticator` 并注册为 Bean。`supports` 声明处理的 `authType`。同一 `authType` 存在自定义实现时，框架使用自定义实现，不再走对应的默认认证。
+实现 `org.dromara.easyws.auth.Authenticator` 并注册为 Bean。`supports` 声明处理的 `authType`。`authenticate` 接收具体凭证并返回 `AuthUser`。同一 `authType` 存在自定义实现时，框架使用自定义实现，不再走对应的默认认证。
 
 ### 3. 自定义会话目录或节点投递
 
@@ -410,4 +429,4 @@ npm install
 npm run dev
 ```
 
-预览地址以终端输出为准，默认是 `http://localhost:8080`。如果本机 8080 已被服务端示例占用，先停掉示例，或按 VuePress 提示改用其他端口。
+预览地址以终端输出为准。站点基础路径是 `/docs/`，默认首页是 `http://localhost:8080/docs/`。如果本机 8080 已被服务端示例占用，先停掉示例，或按 VuePress 提示改用其他端口。集群部署启动后，文档站点在 nginx 入口的 `/docs/`，客户端示例仍在 `/`。

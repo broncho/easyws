@@ -1,7 +1,7 @@
 module.exports = {
   title: "easyws",
   description: "面向浏览器的 WebSocket 通信框架",
-  base: "/",
+  base: "/docs/",
   theme: "vdoing",
   markdown: {
     lineNumbers: true

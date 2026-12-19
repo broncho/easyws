@@ -36,8 +36,11 @@ mvn -f easyws-examples/easyws-server-example/pom.xml spring-boot:run
 启动后：
 
 - nginx 入口：`http://localhost/`，页面默认连接 `ws://localhost/easyws`
+- 文档站点：`http://localhost/docs/`
 - 节点 A：`ws://localhost:8081/easyws`
 - 节点 B：`ws://localhost:8082/easyws`
+
+打包脚本会构建 `site`。打包环境需要 Node.js 18 或更高版本。
 
 停止部署：
 

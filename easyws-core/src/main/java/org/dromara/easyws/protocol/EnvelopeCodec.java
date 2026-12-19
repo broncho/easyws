@@ -1,12 +1,23 @@
 package org.dromara.easyws.protocol;
 
+import org.dromara.easyws.auth.AuthCredential;
+import org.dromara.easyws.auth.BasicCredential;
+import org.dromara.easyws.auth.TokenCredential;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public final class EnvelopeCodec {
+
+    private static final Logger log = LoggerFactory.getLogger(EnvelopeCodec.class);
 
     private final JsonMapper mapper;
 
@@ -94,7 +105,58 @@ public final class EnvelopeCodec {
         if (payload == null || payload.isNull() || payload.isMissingNode() || !payload.isObject()) {
             return new AuthMessage(id, null);
         }
-        return new AuthMessage(id, new AuthPayload(textOrNull(payload.get("authType")), payload));
+        String authType = textOrNull(payload.get("authType"));
+        Map<String, Object> extras = parseExtras(payload.get("extras"));
+        AuthCredential credential = switch (authType == null ? "" : authType) {
+            case "basic" -> new BasicCredential(
+                    textOrNull(payload.get("username")),
+                    textOrNull(payload.get("password")),
+                    extras
+            );
+            case "token" -> new TokenCredential(textOrNull(payload.get("authorization")), extras);
+            default -> null;
+        };
+        return new AuthMessage(id, new AuthPayload(authType, credential));
+    }
+
+    private Map<String, Object> parseExtras(JsonNode extras) {
+        if (extras == null || extras.isNull() || extras.isMissingNode()) {
+            return null;
+        }
+        if (!extras.isObject()) {
+            log.info("auth extras parse failed");
+            return null;
+        }
+        @SuppressWarnings("unchecked")
+        Map<String, Object> converted = (Map<String, Object>) toJava(extras);
+        return converted;
+    }
+
+    private Object toJava(JsonNode node) {
+        if (node == null || node.isNull() || node.isMissingNode()) {
+            return null;
+        }
+        if (node.isObject()) {
+            Map<String, Object> values = new LinkedHashMap<>();
+            for (Map.Entry<String, JsonNode> entry : node.properties()) {
+                values.put(entry.getKey(), toJava(entry.getValue()));
+            }
+            return values;
+        }
+        if (node.isArray()) {
+            List<Object> values = new ArrayList<>();
+            for (JsonNode child : node) {
+                values.add(toJava(child));
+            }
+            return values;
+        }
+        if (node.isBoolean()) {
+            return node.asBoolean();
+        }
+        if (node.isNumber()) {
+            return node.numberValue();
+        }
+        return node.asString();
     }
 
     private AuthResultMessage parseAuthResult(String id, JsonNode payload) {
@@ -130,14 +192,27 @@ public final class EnvelopeCodec {
 
     private JsonNode writeAuth(AuthMessage message) {
         AuthPayload typed = message.payload();
-        if (typed != null && typed.credential() != null && typed.credential().isObject()) {
-            return typed.credential();
-        }
         ObjectNode payload = mapper.createObjectNode();
-        if (typed != null) {
-            putText(payload, "authType", typed.authType());
+        if (typed == null) {
+            return payload;
+        }
+        putText(payload, "authType", typed.authType());
+        AuthCredential credential = typed.credential();
+        if (credential instanceof BasicCredential basic) {
+            putText(payload, "username", basic.username());
+            putText(payload, "password", basic.password());
+            writeExtras(payload, basic.extras());
+        } else if (credential instanceof TokenCredential token) {
+            putText(payload, "authorization", token.authorization());
+            writeExtras(payload, token.extras());
         }
         return payload;
+    }
+
+    private void writeExtras(ObjectNode payload, Map<String, Object> extras) {
+        if (extras != null) {
+            payload.set("extras", mapper.valueToTree(extras));
+        }
     }
 
     private ObjectNode writeAuthResult(AuthResultPayload payload) {
@@ -172,13 +247,6 @@ public final class EnvelopeCodec {
         if (value != null) {
             node.put(field, value);
         }
-    }
-
-    private static JsonNode objectOrNull(JsonNode node) {
-        if (node == null || node.isNull() || node.isMissingNode()) {
-            return null;
-        }
-        return node;
     }
 
     private static String textOrNull(JsonNode node) {

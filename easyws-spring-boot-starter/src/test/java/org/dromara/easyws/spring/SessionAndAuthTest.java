@@ -102,6 +102,18 @@ class SessionAndAuthTest {
             assertFalse(failed.path("payload").path("ok").asBoolean());
             assertEquals("invalid_auth", failed.path("payload").path("code").asString());
         }
+        try (WsTestClient client = new WsTestClient()) {
+            client.connect(uri());
+            client.send("{\"kind\":\"auth\",\"id\":\"e1\",\"payload\":{\"authType\":\"basic\",\"username\":\"demo\",\"password\":\"demo\",\"extras\":{\"tenantId\":\"t1\"}}}");
+            JsonNode ok = client.awaitKind("auth_result", Duration.ofSeconds(3));
+            assertTrue(ok.path("payload").path("ok").asBoolean());
+        }
+        try (WsTestClient client = new WsTestClient()) {
+            client.connect(uri());
+            client.send("{\"kind\":\"auth\",\"id\":\"e2\",\"payload\":{\"authType\":\"basic\",\"username\":\"demo\",\"password\":\"demo\",\"extras\":\"nope\"}}");
+            JsonNode ok = client.awaitKind("auth_result", Duration.ofSeconds(3));
+            assertTrue(ok.path("payload").path("ok").asBoolean());
+        }
     }
 
     @Test

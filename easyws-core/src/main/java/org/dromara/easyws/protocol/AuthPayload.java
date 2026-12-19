@@ -1,6 +1,6 @@
 package org.dromara.easyws.protocol;
 
-import tools.jackson.databind.JsonNode;
+import org.dromara.easyws.auth.AuthCredential;
 
-public record AuthPayload(String authType, JsonNode credential) {
+public record AuthPayload(String authType, AuthCredential credential) {
 }

@@ -21,4 +21,27 @@ cp "$EXAMPLES_ROOT/easyws-client-example/index.html" "$DEPLOY_ROOT/client/"
 cp "$EXAMPLES_ROOT/easyws-client-example/easyws.js" "$DEPLOY_ROOT/client/"
 cp "$EXAMPLES_ROOT/easyws-client-example/style.css" "$DEPLOY_ROOT/client/"
 
-echo "Packaged server JAR and client static files into $DEPLOY_ROOT"
+if ! command -v npm >/dev/null 2>&1; then
+  echo "npm not found. Install Node.js 18 or later to build the documentation site." >&2
+  exit 1
+fi
+
+cd "$REPO_ROOT/site"
+if [[ -f package-lock.json ]]; then
+  npm ci
+else
+  npm install
+fi
+npm run build
+
+SITE_DIST="$REPO_ROOT/site/docs/.vuepress/dist"
+if [[ ! -f "$SITE_DIST/index.html" ]]; then
+  echo "Documentation site build output not found" >&2
+  exit 1
+fi
+
+rm -rf "$DEPLOY_ROOT/site"
+mkdir -p "$DEPLOY_ROOT/site"
+cp -R "$SITE_DIST/." "$DEPLOY_ROOT/site/"
+
+echo "Packaged server JAR, client static files and documentation site into $DEPLOY_ROOT"

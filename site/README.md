@@ -7,7 +7,7 @@ npm install
 npm run dev
 ```
 
-开发服务启动后，按终端给出的地址打开首页。构建静态文件：
+开发服务启动后，按终端给出的地址打开首页。站点基础路径是 `/docs/`，默认首页是 `http://localhost:8080/docs/`。构建静态文件：
 
 ```bash
 npm run build

@@ -1,6 +1,10 @@
 package org.dromara.easyws.auth.token;
 
+import org.dromara.easyws.auth.AuthCredential;
+import org.dromara.easyws.auth.AuthUser;
 import org.dromara.easyws.auth.Authenticator;
+import org.dromara.easyws.auth.TokenCredential;
+import org.dromara.easyws.auth.TokenUser;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -29,11 +33,11 @@ public final class HmacJwtAuthenticator implements Authenticator {
     }
 
     @Override
-    public Optional<String> authenticate(JsonNode credential) {
-        if (secret == null || credential == null || !credential.isObject()) {
+    public Optional<AuthUser> authenticate(AuthCredential credential) {
+        if (secret == null || !(credential instanceof TokenCredential token)) {
             return Optional.empty();
         }
-        return verify(text(credential, "authorization"));
+        return verify(blankToNull(token.authorization())).map(TokenUser::new);
     }
 
     private Optional<String> verify(String token) {
@@ -78,12 +82,7 @@ public final class HmacJwtAuthenticator implements Authenticator {
         }
     }
 
-    private static String text(JsonNode node, String field) {
-        JsonNode value = node.get(field);
-        if (value == null || value.isNull() || value.isMissingNode()) {
-            return null;
-        }
-        String text = value.asString();
-        return text == null || text.isBlank() ? null : text;
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value;
     }
 }

@@ -1,9 +1,13 @@
 package org.dromara.easyws.protocol;
 
+import org.dromara.easyws.auth.BasicCredential;
+import org.dromara.easyws.auth.TokenCredential;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
+
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -18,11 +22,10 @@ class EnvelopeCodecTest {
 
     @Test
     void roundTripsEightKinds() {
-        ObjectNode credential = mapper.createObjectNode();
-        credential.put("authType", "basic");
-        credential.put("username", "demo");
-        credential.put("password", "demo");
-        assertRoundTrip(new AuthMessage("a1", new AuthPayload("basic", credential)), AuthMessage.class);
+        assertRoundTrip(
+                new AuthMessage("a1", new AuthPayload("basic", new BasicCredential("demo", "demo", null))),
+                AuthMessage.class
+        );
         assertRoundTrip(new AuthResultMessage("a1", AuthResultPayload.success("s1", "demo", "token")), AuthResultMessage.class);
         assertRoundTrip(new HeartbeatMessage("h1"), HeartbeatMessage.class);
         assertRoundTrip(new HeartbeatAckMessage("h1", true), HeartbeatAckMessage.class);
@@ -57,7 +60,32 @@ class EnvelopeCodecTest {
                 """);
         AuthMessage message = assertInstanceOf(AuthMessage.class, parsed);
         assertEquals("token", message.payload().authType());
-        assertEquals("abc", message.payload().credential().path("authorization").asString());
+        TokenCredential credential = assertInstanceOf(TokenCredential.class, message.payload().credential());
+        assertEquals("abc", credential.authorization());
+        assertNull(credential.extras());
+    }
+
+    @Test
+    void parsesObjectExtras() {
+        Envelope parsed = codec.parse("""
+                {"kind":"auth","id":"a1","payload":{"authType":"basic","username":"demo","password":"demo","extras":{"tenantId":"t1","nested":{"ok":true}}}}
+                """);
+        AuthMessage message = assertInstanceOf(AuthMessage.class, parsed);
+        BasicCredential credential = assertInstanceOf(BasicCredential.class, message.payload().credential());
+        assertEquals("t1", credential.extras().get("tenantId"));
+        assertInstanceOf(Map.class, credential.extras().get("nested"));
+        assertEquals(true, ((Map<?, ?>) credential.extras().get("nested")).get("ok"));
+    }
+
+    @Test
+    void ignoresNonObjectExtras() {
+        Envelope parsed = codec.parse("""
+                {"kind":"auth","id":"a1","payload":{"authType":"basic","username":"demo","password":"demo","extras":"nope"}}
+                """);
+        AuthMessage message = assertInstanceOf(AuthMessage.class, parsed);
+        BasicCredential credential = assertInstanceOf(BasicCredential.class, message.payload().credential());
+        assertEquals("demo", credential.username());
+        assertNull(credential.extras());
     }
 
     @Test
@@ -87,8 +115,10 @@ class EnvelopeCodecTest {
         if (original instanceof AuthMessage auth) {
             AuthMessage restored = (AuthMessage) parsed;
             assertEquals(auth.payload().authType(), restored.payload().authType());
-            assertEquals(auth.payload().credential().path("username").asString(), restored.payload().credential().path("username").asString());
-            assertEquals(auth.payload().credential().path("password").asString(), restored.payload().credential().path("password").asString());
+            BasicCredential expected = (BasicCredential) auth.payload().credential();
+            BasicCredential actual = (BasicCredential) restored.payload().credential();
+            assertEquals(expected.username(), actual.username());
+            assertEquals(expected.password(), actual.password());
         }
         if (original instanceof AuthResultMessage result) {
             assertEquals(result.payload(), ((AuthResultMessage) parsed).payload());

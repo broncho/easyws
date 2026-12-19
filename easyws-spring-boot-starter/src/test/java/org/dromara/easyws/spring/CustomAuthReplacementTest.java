@@ -1,6 +1,10 @@
 package org.dromara.easyws.spring;
 
+import org.dromara.easyws.auth.AuthCredential;
+import org.dromara.easyws.auth.AuthUser;
 import org.dromara.easyws.auth.Authenticator;
+import org.dromara.easyws.auth.BasicCredential;
+import org.dromara.easyws.auth.BasicUser;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -12,6 +16,7 @@ import tools.jackson.databind.JsonNode;
 
 import java.net.URI;
 import java.time.Duration;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -44,6 +49,17 @@ class CustomAuthReplacementTest {
         }
     }
 
+    @Test
+    void customAuthenticatorReceivesExtras() throws Exception {
+        try (WsTestClient client = new WsTestClient()) {
+            client.connect(uri());
+            client.send("{\"kind\":\"auth\",\"id\":\"a3\",\"payload\":{\"authType\":\"basic\",\"username\":\"custom\",\"password\":\"custom\",\"extras\":{\"tenantId\":\"t1\"}}}");
+            JsonNode ok = client.awaitKind("auth_result", Duration.ofSeconds(3));
+            assertTrue(ok.path("payload").path("ok").asBoolean());
+            assertEquals("tenant-t1", ok.path("payload").path("subject").asString());
+        }
+    }
+
     private URI uri() {
         return URI.create("ws://localhost:" + port + "/easyws");
     }
@@ -61,16 +77,18 @@ class CustomAuthReplacementTest {
                 }
 
                 @Override
-                public Optional<String> authenticate(JsonNode credential) {
-                    if (credential == null || !credential.isObject()) {
+                public Optional<AuthUser> authenticate(AuthCredential credential) {
+                    if (!(credential instanceof BasicCredential basic)) {
                         return Optional.empty();
                     }
-                    String username = credential.path("username").asString(null);
-                    String password = credential.path("password").asString(null);
-                    if ("custom".equals(username) && "custom".equals(password)) {
-                        return Optional.of("custom-user");
+                    if (!"custom".equals(basic.username()) || !"custom".equals(basic.password())) {
+                        return Optional.empty();
                     }
-                    return Optional.empty();
+                    Map<String, Object> extras = basic.extras();
+                    if (extras != null && extras.get("tenantId") != null) {
+                        return Optional.of(new BasicUser(basic.username(), "tenant-" + extras.get("tenantId")));
+                    }
+                    return Optional.of(new BasicUser(basic.username(), "custom-user"));
                 }
             };
         }

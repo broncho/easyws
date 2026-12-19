@@ -25,4 +25,36 @@ Copy-Item (Join-Path $ExamplesRoot "easyws-client-example\index.html") $client -
 Copy-Item (Join-Path $ExamplesRoot "easyws-client-example\easyws.js") $client -Force
 Copy-Item (Join-Path $ExamplesRoot "easyws-client-example\style.css") $client -Force
 
-Write-Host "Packaged server JAR and client static files into $DeployRoot"
+$npm = Get-Command npm -ErrorAction SilentlyContinue
+if (-not $npm) {
+    throw "npm not found. Install Node.js 18 or later to build the documentation site."
+}
+
+$siteRoot = Join-Path $RepoRoot "site"
+Set-Location $siteRoot
+if (Test-Path (Join-Path $siteRoot "package-lock.json")) {
+    npm ci
+} else {
+    npm install
+}
+if ($LASTEXITCODE -ne 0) {
+    throw "Documentation site dependency install failed"
+}
+npm run build
+if ($LASTEXITCODE -ne 0) {
+    throw "Documentation site build failed"
+}
+
+$siteDist = Join-Path $siteRoot "docs\.vuepress\dist"
+if (-not (Test-Path (Join-Path $siteDist "index.html"))) {
+    throw "Documentation site build output not found"
+}
+
+$siteOut = Join-Path $DeployRoot "site"
+if (Test-Path $siteOut) {
+    Remove-Item $siteOut -Recurse -Force
+}
+New-Item -ItemType Directory -Force -Path $siteOut | Out-Null
+Copy-Item (Join-Path $siteDist "*") $siteOut -Recurse -Force
+
+Write-Host "Packaged server JAR, client static files and documentation site into $DeployRoot"
