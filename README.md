@@ -10,6 +10,8 @@
 
 `easyws` 是面向浏览器的 WebSocket 通信框架。业务代码只处理应用消息；连接、认证、心跳、重连和会话投递由框架负责。引入 Spring Boot Starter 后即可在应用中接受浏览器连接。
 
+源码：https://github.com/broncho/easyws
+
 ---
 
 ## 目录
@@ -58,25 +60,39 @@
 - **Maven**：3.9+
 - 集群模式还需要 Redis，以及 Spring Data Redis 提供的 Lettuce 客户端
 
-当前版本是 `0.1.0-SNAPSHOT`。公共仓库尚未发布该坐标时，先在本仓库执行 `mvn install`，再在业务项目中引用同一版本。
+当前版本是 `0.1.0-SNAPSHOT`。正式构件从 Maven Central 解析。当前快照发布在 `https://central.sonatype.com/repository/maven-snapshots/`，业务项目需要额外加入该仓库。
 
 ---
 
 ## 快速开始
 
-### 1. 安装到本地仓库
+### 1. 加入快照仓库
 
-在本仓库根目录执行：
+当前版本是快照。在业务项目的 `pom.xml` 中加入 Central 快照仓库：
 
-```bash
-mvn -DskipTests install
+```xml
+<repositories>
+    <repository>
+        <id>central-portal-snapshots</id>
+        <name>Central Portal Snapshots</name>
+        <url>https://central.sonatype.com/repository/maven-snapshots/</url>
+        <releases>
+            <enabled>false</enabled>
+        </releases>
+        <snapshots>
+            <enabled>true</enabled>
+        </snapshots>
+    </repository>
+</repositories>
 ```
+
+开发本仓库时，也可以先在根目录执行 `mvn -DskipTests install`，再引用本地安装的同一版本。
 
 ### 2. 引入依赖
 
 ```xml
 <dependency>
-    <groupId>org.dromara.easyws</groupId>
+    <groupId>io.github.broncho</groupId>
     <artifactId>easyws-spring-boot-starter</artifactId>
     <version>0.1.0-SNAPSHOT</version>
 </dependency>
@@ -180,7 +196,7 @@ easyws:
 | Spring Boot 自动装配和 WebSocket 端点 | `easyws-spring-boot-starter` | 是 |
 | 服务端示例、浏览器示例和集群部署 | `easyws-examples` | 按需 |
 
-所有模块的 groupId 均为 `org.dromara.easyws`，当前版本均为 `0.1.0-SNAPSHOT`。
+所有模块的 groupId 均为 `io.github.broncho`，当前版本均为 `0.1.0-SNAPSHOT`。
 
 集群模式需要应用自行提供 Redis 连接。Starter 已把 `spring-boot-starter-data-redis` 标为可选依赖：
 
@@ -382,11 +398,11 @@ Redis 连接继续使用 `spring.data.redis`。框架复用 Spring Data Redis �
 
 ### 2. 自定义认证
 
-实现 `org.dromara.easyws.auth.Authenticator` 并注册为 Bean。`supports` 声明处理的 `authType`。`authenticate` 接收具体凭证并返回 `AuthUser`。同一 `authType` 存在自定义实现时，框架使用自定义实现，不再走对应的默认认证。
+实现 `io.github.broncho.auth.Authenticator` 并注册为 Bean。`supports` 声明处理的 `authType`。`authenticate` 接收具体凭证并返回 `AuthUser`。同一 `authType` 存在自定义实现时，框架使用自定义实现，不再走对应的默认认证。
 
 ### 3. 自定义会话目录或节点投递
 
-集群相关接口位于 `org.dromara.easyws.cluster`。接入方可以实现 `SessionDirectory` 或 `NodeDeliveryBus` 并注册为 Bean，替换默认实现。
+集群相关接口位于 `io.github.broncho.cluster`。接入方可以实现 `SessionDirectory` 或 `NodeDeliveryBus` 并注册为 Bean，替换默认实现。
 
 ---
 

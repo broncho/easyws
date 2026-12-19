@@ -1,3 +1,3 @@
-org.dromara.easyws.spring.EasyWsAutoConfiguration
-org.dromara.easyws.spring.cluster.RedisEasyWsAutoConfiguration
-org.dromara.easyws.spring.cluster.RedisMissingAutoConfiguration
+io.github.broncho.spring.EasyWsAutoConfiguration
+io.github.broncho.spring.cluster.RedisEasyWsAutoConfiguration
+io.github.broncho.spring.cluster.RedisMissingAutoConfiguration

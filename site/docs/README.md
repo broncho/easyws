@@ -24,11 +24,11 @@ footer: easyws
 
 ## 当前坐标
 
-当前版本是 `0.1.0-SNAPSHOT`。公共仓库尚未发布时，先在本仓库执行 `mvn -DskipTests install`。
+当前版本是 `0.1.0-SNAPSHOT`。源码见 [https://github.com/broncho/easyws](https://github.com/broncho/easyws)。正式构件从 Maven Central 解析。当前快照需要加入 `https://central.sonatype.com/repository/maven-snapshots/`。
 
 ```xml
 <dependency>
-    <groupId>org.dromara.easyws</groupId>
+    <groupId>io.github.broncho</groupId>
     <artifactId>easyws-spring-boot-starter</artifactId>
     <version>0.1.0-SNAPSHOT</version>
 </dependency>

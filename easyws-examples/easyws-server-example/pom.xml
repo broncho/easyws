@@ -5,7 +5,7 @@
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
-        <groupId>org.dromara.easyws</groupId>
+        <groupId>io.github.broncho</groupId>
         <artifactId>easyws-examples</artifactId>
         <version>0.1.0-SNAPSHOT</version>
     </parent>
@@ -14,9 +14,15 @@
     <name>easyws-server-example</name>
     <description>Spring Boot example that starts the easyws WebSocket server</description>
 
+    <properties>
+        <maven.deploy.skip>true</maven.deploy.skip>
+        <maven.source.skip>true</maven.source.skip>
+        <maven.javadoc.skip>true</maven.javadoc.skip>
+    </properties>
+
     <dependencies>
         <dependency>
-            <groupId>org.dromara.easyws</groupId>
+            <groupId>io.github.broncho</groupId>
             <artifactId>easyws-spring-boot-starter</artifactId>
         </dependency>
         <dependency>
@@ -27,6 +33,13 @@
 
     <build>
         <plugins>
+            <plugin>
+                <groupId>org.sonatype.central</groupId>
+                <artifactId>central-publishing-maven-plugin</artifactId>
+                <configuration>
+                    <skipPublishing>true</skipPublishing>
+                </configuration>
+            </plugin>
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
